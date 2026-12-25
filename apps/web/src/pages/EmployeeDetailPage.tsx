@@ -12,6 +12,7 @@ import { ApiError, api } from '@/lib/api';
 import { StatusBadge as AssetStatusBadge } from '@/components/AssetBadges';
 import type { HeldAsset } from '@/lib/assets';
 import { formatDate, GENDER_LABEL, TYPE_LABEL, type Employee } from '@/lib/employees';
+import { EmployeeLeaveBalance } from '@/components/LeaveBalanceCard';
 import { EmployeeAccountCard } from '@/components/EmployeeAccountCard';
 import { StatusBadge } from './EmployeesPage';
 
@@ -253,8 +254,8 @@ export function EmployeeDetailPage() {
           <CardHeader>
             <CardTitle className="text-base">Ngày phép còn lại</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            Sẽ hiển thị khi có module nghỉ phép.
+          <CardContent>
+            <EmployeeLeaveBalance employeeId={e.id} />
           </CardContent>
         </Card>
       </div>

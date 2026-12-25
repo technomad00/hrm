@@ -16,6 +16,9 @@ import { OrgPage } from '@/pages/OrgPage';
 import { EmployeeDetailPage } from '@/pages/EmployeeDetailPage';
 import { EmployeeFormPage } from '@/pages/EmployeeFormPage';
 import { EmployeesPage } from '@/pages/EmployeesPage';
+import { LeaveBalancesPage } from '@/pages/LeaveBalancesPage';
+import { LeavePage } from '@/pages/LeavePage';
+import { LeaveTypesPage } from '@/pages/LeaveTypesPage';
 import { LoginPage } from '@/pages/LoginPage';
 
 function RequireAdmin() {
@@ -38,12 +41,15 @@ export function App() {
             <Route index element={<HomePage />} />
             <Route path="employees" element={<EmployeesPage />} />
             <Route element={<RequireAdmin />}>
+              <Route path="leave/types" element={<LeaveTypesPage />} />
+              <Route path="leave/balances" element={<LeaveBalancesPage />} />
               <Route path="accounts" element={<AccountsPage />} />
               <Route path="employees/new" element={<EmployeeFormPage />} />
               <Route path="employees/:id/edit" element={<EmployeeFormPage />} />
             </Route>
             <Route path="employees/:id" element={<EmployeeDetailPage />} />
             <Route path="account/password" element={<ChangePasswordPage />} />
+            <Route path="leave" element={<LeavePage />} />
             <Route path="org" element={<OrgPage />} />
             <Route path="assets" element={<AssetsPage />} />
             <Route path="assets/new" element={<AssetFormPage />} />

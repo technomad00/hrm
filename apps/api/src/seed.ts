@@ -526,6 +526,73 @@ export async function seedDemoUsers(prisma: PrismaClient) {
   }
 }
 
+const LEAVE_TYPES = [
+  { name: 'Phép năm', deductsBalance: true },
+  { name: 'Nghỉ ốm', deductsBalance: false },
+  { name: 'Việc riêng', deductsBalance: false },
+  { name: 'Không lương', deductsBalance: false },
+];
+
+const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+// Chỉ seed khi chưa có loại nghỉ nào (không hồi sinh loại nghỉ/đơn mà HR đã xóa). Quỹ phép 12 ngày
+// cho nhân viên đang làm trong năm hiện tại + vài đơn PENDING mẫu cho NV004/NV005.
+export async function seedLeave(prisma: PrismaClient, now = new Date()) {
+  if ((await prisma.leaveType.count()) > 0) return;
+  await prisma.leaveType.createMany({ data: LEAVE_TYPES, skipDuplicates: true });
+  const year = now.getUTCFullYear();
+  const emps = await prisma.employee.findMany({
+    where: { status: 'DANG_LAM' },
+    select: { id: true, employeeCode: true },
+  });
+  await prisma.leaveBalance.createMany({
+    data: emps.map((e) => ({ employeeId: e.id, year, totalDays: 12 })),
+    skipDuplicates: true,
+  });
+  // Thứ 2 của tuần kế tiếp.
+  const base = new Date(`${iso(now)}T00:00:00.000Z`);
+  const monday = addDays(base, (8 - base.getUTCDay()) % 7 || 7);
+  if (monday.getUTCFullYear() !== year) return;
+  const annual = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Phép năm' } });
+  const personal = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Việc riêng' } });
+  const samples = [
+    {
+      code: 'NV005',
+      typeId: annual.id,
+      from: addDays(monday, 1),
+      to: addDays(monday, 2),
+      days: 2,
+      halfDay: 'NONE' as const,
+      reason: 'Về quê',
+    },
+    {
+      code: 'NV004',
+      typeId: personal.id,
+      from: addDays(monday, 7),
+      to: addDays(monday, 7),
+      days: 0.5,
+      halfDay: 'MORNING' as const,
+      reason: 'Việc gia đình',
+    },
+  ];
+  for (const s of samples) {
+    const emp = emps.find((e) => e.employeeCode === s.code);
+    if (!emp || s.to.getUTCFullYear() !== year) continue;
+    await prisma.leaveRequest.create({
+      data: {
+        employeeId: emp.id,
+        typeId: s.typeId,
+        fromDate: s.from,
+        toDate: s.to,
+        halfDay: s.halfDay,
+        days: s.days,
+        reason: s.reason,
+      },
+    });
+  }
+}
+
 async function main() {
   const prisma = new PrismaClient();
   try {
@@ -534,6 +601,7 @@ async function main() {
     await seedEmployeeProfiles(prisma);
     await seedAssets(prisma);
     await seedDemoUsers(prisma);
+    await seedLeave(prisma);
     console.log(`Seed OK: ${u.email}`);
   } finally {
     await prisma.$disconnect();

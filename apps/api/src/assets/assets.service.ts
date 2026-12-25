@@ -181,7 +181,11 @@ export class AssetsService {
         if (leavingUse) {
           await tx.assetAssignment.updateMany({
             where: { assetId: id, returnedAt: null },
-            data: { returnedAt: new Date(), returnNote: 'Đóng khi đổi trạng thái thủ công' },
+            data: {
+              returnedAt: new Date(),
+              returnNote: 'Đóng khi đổi trạng thái thủ công',
+              statusOnReturn: dto.status,
+            },
           });
         }
         return tx.asset.update({ where: { id }, data, include: assetInclude });
@@ -237,6 +241,7 @@ export class AssetsService {
         data: {
           returnedAt: new Date(),
           conditionOnReturn: dto.conditionOnReturn,
+          statusOnReturn: dto.newStatus,
           returnNote: dto.returnNote,
         },
       });
@@ -306,7 +311,10 @@ export class AssetsService {
   }
 
   async remove(id: string) {
-    await this.guard('Không thể xóa tài sản', () => this.prisma.asset.delete({ where: { id } }));
+    await this.guard(
+      'Tài sản đã có lịch sử cấp phát, không thể xóa – hãy chuyển sang Thanh lý',
+      () => this.prisma.asset.delete({ where: { id } }),
+    );
   }
 
   // ---- helpers ----

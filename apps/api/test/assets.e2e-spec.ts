@@ -24,6 +24,7 @@ describe('Tài sản (e2e)', () => {
   let emp = '';
 
   beforeAll(async () => {
+    await prisma.assetAssignment.deleteMany();
     await prisma.asset.deleteMany();
     await prisma.assetCategory.deleteMany();
     await prisma.employee.deleteMany();
@@ -189,6 +190,7 @@ describe('Tài sản (e2e)', () => {
   });
 
   it('sắp hết bảo hành: còn 10 ngày có, 40 ngày không, đã hết hạn không, hôm nay + 30 ngày có', async () => {
+    await prisma.assetAssignment.deleteMany();
     await prisma.asset.deleteMany();
     const mk = (code: string, d: number | null) =>
       http()
@@ -226,6 +228,7 @@ describe('Tài sản (e2e)', () => {
   });
 
   it('lọc theo loại/trạng thái/người giữ + tìm theo mã/serial/tên', async () => {
+    await prisma.assetAssignment.deleteMany();
     await prisma.asset.deleteMany();
     await prisma.asset.createMany({
       data: [
@@ -309,6 +312,7 @@ describe('Tài sản (e2e)', () => {
     await http().delete(`/api/assets/${a.id}`).set(admin).expect(204);
     await http().get(`/api/assets/${a.id}`).set(admin).expect(404);
 
+    await prisma.assetAssignment.deleteMany();
     await prisma.asset.deleteMany();
     await prisma.assetCategory.deleteMany();
     await prisma.employee.create({ data: { employeeCode: 'NV003', fullName: 'Lê Hoàng Cường' } });

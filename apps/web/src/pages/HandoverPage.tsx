@@ -13,6 +13,7 @@ interface Doc {
   returnedAt: string | null;
   conditionOnReturn: string | null;
   returnNote: string | null;
+  statusOnReturn: AssetStatus | null;
   asset: {
     id: string;
     code: string;
@@ -108,7 +109,9 @@ export function HandoverPage() {
             <>
               <Line label="Tình trạng khi trả">{d.conditionOnReturn}</Line>
               <Line label="Ghi chú">{d.returnNote}</Line>
-              <Line label="Trạng thái sau thu hồi">{STATUS_LABEL[d.asset.status]}</Line>
+              <Line label="Trạng thái sau thu hồi">
+                {d.statusOnReturn ? STATUS_LABEL[d.statusOnReturn] : ''}
+              </Line>
               <Line label="Đã cấp phát lúc">{fmtDateTime(d.assignedAt)}</Line>
             </>
           ) : (

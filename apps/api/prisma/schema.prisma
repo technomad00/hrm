@@ -147,15 +147,16 @@ model Asset {
 model AssetAssignment {
   id                String    @id @default(uuid())
   assetId           String
-  asset             Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  asset             Asset     @relation(fields: [assetId], references: [id], onDelete: Restrict)
   employeeId        String
-  employee          Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee          Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   assignedAt        DateTime  @default(now())
   conditionOnAssign String?
   note              String?
   returnedAt        DateTime?
   conditionOnReturn String?
   returnNote        String?
+  statusOnReturn    AssetStatus?
   createdAt         DateTime  @default(now())
 
   @@index([assetId, assignedAt])

@@ -9,6 +9,7 @@ CREATE TABLE "AssetAssignment" (
     "returnedAt" TIMESTAMP(3),
     "conditionOnReturn" TEXT,
     "returnNote" TEXT,
+    "statusOnReturn" "AssetStatus",
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "AssetAssignment_pkey" PRIMARY KEY ("id")
@@ -24,10 +25,10 @@ CREATE INDEX "AssetAssignment_employeeId_idx" ON "AssetAssignment"("employeeId")
 CREATE UNIQUE INDEX "AssetAssignment_open_asset_key" ON "AssetAssignment"("assetId") WHERE "returnedAt" IS NULL;
 
 -- AddForeignKey
-ALTER TABLE "AssetAssignment" ADD CONSTRAINT "AssetAssignment_assetId_fkey" FOREIGN KEY ("assetId") REFERENCES "Asset"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "AssetAssignment" ADD CONSTRAINT "AssetAssignment_assetId_fkey" FOREIGN KEY ("assetId") REFERENCES "Asset"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "AssetAssignment" ADD CONSTRAINT "AssetAssignment_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "AssetAssignment" ADD CONSTRAINT "AssetAssignment_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- Bổ sung bản ghi cho tài sản đang IN_USE từ trước T9 (dữ liệu T8)
 INSERT INTO "AssetAssignment" ("id", "assetId", "employeeId", "assignedAt")

@@ -70,6 +70,7 @@ export interface Assignment {
   returnedAt: string | null;
   conditionOnReturn: string | null;
   returnNote: string | null;
+  statusOnReturn: AssetStatus | null;
   employee: EmployeeRef;
 }
 

@@ -23,6 +23,7 @@ describe('Cấp phát / thu hồi tài sản (e2e)', () => {
       .id as string;
 
   beforeAll(async () => {
+    await prisma.assetAssignment.deleteMany();
     await prisma.asset.deleteMany();
     await prisma.assetCategory.deleteMany();
     await prisma.user.deleteMany();
@@ -112,6 +113,38 @@ describe('Cấp phát / thu hồi tài sản (e2e)', () => {
       .expect(200);
     expect(doc.body.employee.fullName).toBe('Người A');
     expect(doc.body.asset.id).toBe(id);
+  });
+
+  it('xóa tài sản có lịch sử cấp phát → 400 và lịch sử còn nguyên', async () => {
+    const id = await newAsset();
+    await http().post(`/api/assets/${id}/assign`).set(admin).send({ employeeId: empA }).expect(201);
+    await http()
+      .post(`/api/assets/${id}/return`)
+      .set(admin)
+      .send({ newStatus: 'IN_STOCK' })
+      .expect(201);
+    const res = await http().delete(`/api/assets/${id}`).set(admin).expect(400);
+    expect(res.body.message).toContain('Thanh lý');
+    await http().get(`/api/assets/${id}`).set(admin).expect(200);
+    const hist = await http().get(`/api/assets/${id}/assignments`).set(admin).expect(200);
+    expect(hist.body).toHaveLength(1);
+  });
+
+  it('biên bản thu hồi giữ trạng thái đã chọn lúc thu hồi dù tài sản được cấp lại', async () => {
+    const id = await newAsset();
+    await http().post(`/api/assets/${id}/assign`).set(admin).send({ employeeId: empA }).expect(201);
+    await http()
+      .post(`/api/assets/${id}/return`)
+      .set(admin)
+      .send({ newStatus: 'REPAIRING' })
+      .expect(201);
+    await http().patch(`/api/assets/${id}`).set(admin).send({ status: 'IN_STOCK' }).expect(200);
+    await http().post(`/api/assets/${id}/assign`).set(admin).send({ employeeId: empB }).expect(201);
+    const hist = await http().get(`/api/assets/${id}/assignments`).set(admin).expect(200);
+    const old = hist.body.find((h: { returnedAt: string | null }) => h.returnedAt);
+    const doc = await http().get(`/api/asset-assignments/${old.id}`).set(admin).expect(200);
+    expect(doc.body.statusOnReturn).toBe('REPAIRING');
+    expect(doc.body.asset.status).toBe('IN_USE');
   });
 
   it('cấp phát tài sản đang IN_USE → 400; cấp cho nhân viên đã nghỉ → 400', async () => {

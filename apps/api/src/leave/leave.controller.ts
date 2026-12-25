@@ -17,6 +17,8 @@ import { Roles } from '../auth/roles.decorator';
 import {
   CreateLeaveRequestDto,
   CreateLeaveTypeDto,
+  DateQuery,
+  DecisionDto,
   LeaveRangeDto,
   UpdateBalanceDto,
   UpdateLeaveTypeDto,
@@ -96,6 +98,39 @@ export class LeaveRequestsController {
   @Get('mine')
   mine(@CurrentUser() user: AuthUser, @Query() q: YearQuery) {
     return this.leave.mine(user, q.year);
+  }
+
+  // Đơn chờ tôi duyệt (ADMIN_HR: tất cả đơn PENDING). Người không có ai để duyệt nhận danh sách rỗng.
+  @Get('pending')
+  pending(@CurrentUser() user: AuthUser) {
+    return this.leave.pending(user);
+  }
+
+  // Ai nghỉ hôm nay: ADMIN_HR tất cả, MANAGER trong phạm vi; EMPLOYEE bị chặn.
+  @Roles(Role.ADMIN_HR, Role.MANAGER)
+  @Get('today')
+  today(@CurrentUser() user: AuthUser, @Query() q: DateQuery) {
+    return this.leave.today(user, q.date);
+  }
+
+  @Post(':id/approve')
+  @HttpCode(200)
+  approve(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid('đơn nghỉ')) id: string,
+    @Body() dto: DecisionDto,
+  ) {
+    return this.leave.approve(user, id, dto);
+  }
+
+  @Post(':id/reject')
+  @HttpCode(200)
+  reject(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid('đơn nghỉ')) id: string,
+    @Body() dto: DecisionDto,
+  ) {
+    return this.leave.reject(user, id, dto);
   }
 
   @Post('preview')

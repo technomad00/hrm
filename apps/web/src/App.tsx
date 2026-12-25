@@ -14,6 +14,7 @@ import { OrgPage } from '@/pages/OrgPage';
 import { EmployeeDetailPage } from '@/pages/EmployeeDetailPage';
 import { EmployeeFormPage } from '@/pages/EmployeeFormPage';
 import { EmployeesPage } from '@/pages/EmployeesPage';
+import { LeaveApprovalsPage } from '@/pages/LeaveApprovalsPage';
 import { LeaveBalancesPage } from '@/pages/LeaveBalancesPage';
 import { LeavePage } from '@/pages/LeavePage';
 import { LeaveTypesPage } from '@/pages/LeaveTypesPage';
@@ -43,6 +44,7 @@ export function App() {
             <Route path="employees/:id" element={<EmployeeDetailPage />} />
             <Route path="account/password" element={<ChangePasswordPage />} />
             <Route path="leave" element={<LeavePage />} />
+            <Route path="leave/approvals" element={<LeaveApprovalsPage />} />
             <Route path="org" element={<OrgPage />} />
             <Route path="assets" element={<AssetsPage />} />
             <Route path="assets/new" element={<AssetFormPage />} />

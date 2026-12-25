@@ -30,6 +30,28 @@ export interface LeaveRequest {
   exceedDays: number;
 }
 
+export interface PendingLeaveRequest extends LeaveRequest {
+  employee: {
+    id: string;
+    employeeCode: string;
+    fullName: string;
+    department: { id: string; name: string } | null;
+  };
+}
+
+export interface LeaveToday {
+  date: string;
+  items: {
+    id: string;
+    employee: PendingLeaveRequest['employee'];
+    type: { id: string; name: string };
+    fromDate: string;
+    toDate: string;
+    halfDay: HalfDay;
+    days: number;
+  }[];
+}
+
 export interface LeavePreview {
   days: number;
   year: number;

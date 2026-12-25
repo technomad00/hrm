@@ -12,6 +12,7 @@ const NAV_ITEMS: { to: string; label: string; end?: boolean; adminOnly?: boolean
   { to: '/employees', label: 'Nhân viên' },
   { to: '/org', label: 'Phòng ban & chức danh' },
   { to: '/leave', label: 'Nghỉ phép', end: true },
+  { to: '/leave/approvals', label: 'Duyệt nghỉ phép' },
   { to: '/leave/types', label: 'Loại nghỉ', adminOnly: true },
   { to: '/leave/balances', label: 'Quỹ phép', adminOnly: true },
   { to: '/assets', label: 'Tài sản' },

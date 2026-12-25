@@ -293,7 +293,8 @@ describe('Nghỉ phép 1 (e2e)', () => {
       await seedLeave(prisma, now);
       await seedLeave(prisma, now);
       expect(await prisma.leaveType.count()).toBe(4);
-      expect(await prisma.leaveRequest.count()).toBe(2);
+      expect(await prisma.leaveRequest.count()).toBe(5);
+      expect(await prisma.leaveRequest.count({ where: { status: 'APPROVED' } })).toBe(2);
       const emps = await prisma.employee.count({ where: { status: 'DANG_LAM' } });
       expect(await prisma.leaveBalance.count()).toBe(emps);
       await prisma.leaveType.deleteMany({ where: { name: 'Không lương' } });

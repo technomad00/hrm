@@ -91,3 +91,17 @@ export class CreateLeaveRequestDto extends LeaveRangeDto {
   @MaxLength(500, { message: 'Lý do tối đa 500 ký tự' })
   reason?: string | null;
 }
+
+export class DecisionDto {
+  @Transform(emptyToNull)
+  @IsOptional()
+  @IsString({ message: 'Ghi chú phải là chuỗi' })
+  @MaxLength(500, { message: 'Ghi chú tối đa 500 ký tự' })
+  note?: string | null;
+}
+
+export class DateQuery {
+  @IsOptional()
+  @Matches(DATE_RE, { message: 'Ngày phải có dạng YYYY-MM-DD' })
+  date?: string;
+}

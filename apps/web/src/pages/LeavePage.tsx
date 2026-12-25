@@ -119,9 +119,12 @@ export function LeavePage() {
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-xl font-semibold">Nghỉ phép</h1>
       {noEmployee ? (
-        <p role="alert" className="text-sm text-destructive">
-          Tài khoản chưa gắn với hồ sơ nhân viên nên không thể tạo đơn nghỉ. Vui lòng liên hệ HR.
-        </p>
+        <Card>
+          <CardContent className="pt-6 text-sm text-muted-foreground">
+            Tài khoản này chưa gắn với hồ sơ nhân viên nên chưa dùng được chức năng nghỉ phép (ví dụ
+            tài khoản quản trị). Nếu bạn là nhân viên, vui lòng liên hệ HR để được gắn hồ sơ.
+          </CardContent>
+        </Card>
       ) : (
         <>
           <Card>

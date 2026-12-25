@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, type ReactN
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, setUnauthorizedHandler, tokenStore } from '@/lib/api';
+import { QK_AUTH_ME } from '@/lib/queryKeys';
 import { loginPath } from './returnUrl';
 
 export type Role = 'ADMIN_HR' | 'MANAGER' | 'EMPLOYEE';
@@ -34,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['me'],
+    queryKey: [...QK_AUTH_ME],
     queryFn: () => api<User>('/auth/me'),
     enabled: hasToken,
     retry: false,
@@ -65,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         auth: false,
       });
       tokenStore.set(res.accessToken);
-      qc.setQueryData(['me'], res.user);
+      qc.setQueryData([...QK_AUTH_ME], res.user);
     },
     [qc],
   );

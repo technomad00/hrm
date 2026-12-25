@@ -302,33 +302,40 @@ describe('Nghỉ phép 1 (e2e)', () => {
       expect(await prisma.leaveType.count()).toBe(3);
     });
 
-    it.each(['2026-12-25', '2027-01-05', '2027-01-01', '2026-06-10', '2026-12-31'])(
-      'luôn đủ đơn mẫu khi chạy ngày %s',
-      async (d) => {
-        await prisma.leaveRequest.deleteMany();
-        await prisma.leaveBalance.deleteMany();
-        await prisma.leaveType.deleteMany();
-        await seedLeave(prisma, new Date(`${d}T00:00:00Z`));
-        const year = Number(d.slice(0, 4));
-        const all = await prisma.leaveRequest.findMany({ include: { type: true } });
-        const by = (st: string) => all.filter((r) => r.status === st);
-        expect(by('APPROVED').filter((r) => r.type.deductsBalance).length).toBeGreaterThanOrEqual(
-          1,
-        );
-        expect(by('REJECTED').length).toBeGreaterThanOrEqual(1);
-        expect(by('PENDING').length).toBeGreaterThanOrEqual(1);
-        for (const r of all) {
-          expect(r.fromDate.getUTCFullYear()).toBe(year);
-          expect(r.toDate.getUTCFullYear()).toBe(year);
-        }
-        const today = new Date(`${d}T00:00:00Z`);
-        if (today.getUTCDay() >= 1 && today.getUTCDay() <= 5) {
-          expect(by('APPROVED').some((r) => r.fromDate <= today && r.toDate >= today)).toBe(true);
-        }
-        const n = await prisma.leaveRequest.count();
-        await seedLeave(prisma, new Date(`${d}T00:00:00Z`));
-        expect(await prisma.leaveRequest.count()).toBe(n);
-      },
-    );
+    it.each([
+      '2026-12-25',
+      '2027-01-05',
+      '2027-01-01',
+      '2026-06-10',
+      '2026-12-31',
+      '2029-12-24',
+      '2029-12-27',
+      '2029-12-31',
+      '2030-12-23',
+      '2030-12-30',
+      '2030-12-31',
+    ])('luôn đủ đơn mẫu khi chạy ngày %s', async (d) => {
+      await prisma.leaveRequest.deleteMany();
+      await prisma.leaveBalance.deleteMany();
+      await prisma.leaveType.deleteMany();
+      await seedLeave(prisma, new Date(`${d}T00:00:00Z`));
+      const year = Number(d.slice(0, 4));
+      const all = await prisma.leaveRequest.findMany({ include: { type: true } });
+      const by = (st: string) => all.filter((r) => r.status === st);
+      expect(by('APPROVED').filter((r) => r.type.deductsBalance).length).toBeGreaterThanOrEqual(1);
+      expect(by('REJECTED').length).toBeGreaterThanOrEqual(1);
+      expect(by('PENDING').length).toBeGreaterThanOrEqual(1);
+      for (const r of all) {
+        expect(r.fromDate.getUTCFullYear()).toBe(year);
+        expect(r.toDate.getUTCFullYear()).toBe(year);
+      }
+      const today = new Date(`${d}T00:00:00Z`);
+      if (today.getUTCDay() >= 1 && today.getUTCDay() <= 5) {
+        expect(by('APPROVED').some((r) => r.fromDate <= today && r.toDate >= today)).toBe(true);
+      }
+      const n = await prisma.leaveRequest.count();
+      await seedLeave(prisma, new Date(`${d}T00:00:00Z`));
+      expect(await prisma.leaveRequest.count()).toBe(n);
+    });
   });
 });

@@ -614,9 +614,9 @@ export async function seedLeave(prisma: PrismaClient, now = new Date()) {
   const base = new Date(`${vnDay(now)}T00:00:00.000Z`);
   await seedLeaveDecided(prisma, base, year, emps);
   // Thứ 2 của tuần kế tiếp.
-  // Nếu tuần kế tiếp sang năm mới (cuối tháng 12) thì dùng Thứ 2 của tuần hiện tại để vẫn có đơn PENDING.
+  // Lùi từng tuần cho tới khi đơn NV005 (Thứ 3–Thứ 4) nằm trọn trong năm hiện tại → luôn có ≥1 đơn PENDING.
   let monday = addDays(base, (8 - base.getUTCDay()) % 7 || 7);
-  if (monday.getUTCFullYear() !== year) monday = addDays(monday, -7);
+  while (addDays(monday, 2).getUTCFullYear() !== year) monday = addDays(monday, -7);
   const annual = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Phép năm' } });
   const personal = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Việc riêng' } });
   const samples = [

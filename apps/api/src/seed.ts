@@ -560,44 +560,41 @@ async function seedLeaveDecided(
       },
     });
   }
+  // Ngày bắt đầu xác định: lùi 21 ngày rồi dời về Thứ 2–Thứ 5 gần nhất (Thứ 6 -1, Thứ 7 -2, CN -3);
+  // nếu rơi sang năm trước (đầu tháng 1) thì dùng Thứ 2 của 2 tuần sau hôm nay (vẫn trong năm hiện tại).
   const past = addDays(today, -21);
   const pastDow = past.getUTCDay();
-  const pastStart = addDays(past, pastDow === 0 ? 1 : pastDow === 6 ? 2 : 0);
-  if (
-    pastStart.getUTCFullYear() === year &&
-    pastStart.getUTCDay() <= 4 &&
-    pastStart.getUTCDay() >= 1
-  ) {
-    const end = addDays(pastStart, 1);
-    await prisma.leaveRequest.create({
-      data: {
-        employeeId: ids.nv005,
-        typeId: annual.id,
-        fromDate: pastStart,
-        toDate: end,
-        days: 2,
-        reason: 'Du lịch gia đình',
-        status: 'APPROVED',
-        ...decided,
-      },
-    });
-    const rej = addDays(pastStart, -14);
-    if (rej.getUTCFullYear() === year && rej.getUTCDay() >= 1 && rej.getUTCDay() <= 5) {
-      await prisma.leaveRequest.create({
-        data: {
-          employeeId: ids.nv005,
-          typeId: annual.id,
-          fromDate: rej,
-          toDate: rej,
-          days: 1,
-          reason: 'Việc cá nhân',
-          status: 'REJECTED',
-          approverNote: 'Trùng đợt bàn giao dự án',
-          ...decided,
-        },
-      });
-    }
+  let start = addDays(past, pastDow === 5 ? -1 : pastDow === 6 ? -2 : pastDow === 0 ? -3 : 0);
+  let rej = addDays(start, -14);
+  if (start.getUTCFullYear() !== year || rej.getUTCFullYear() !== year) {
+    start = addDays(addDays(today, (8 - today.getUTCDay()) % 7 || 7), 14);
+    rej = addDays(start, 7);
   }
+  await prisma.leaveRequest.create({
+    data: {
+      employeeId: ids.nv005,
+      typeId: annual.id,
+      fromDate: start,
+      toDate: addDays(start, 1),
+      days: 2,
+      reason: 'Du lịch gia đình',
+      status: 'APPROVED',
+      ...decided,
+    },
+  });
+  await prisma.leaveRequest.create({
+    data: {
+      employeeId: ids.nv005,
+      typeId: annual.id,
+      fromDate: rej,
+      toDate: rej,
+      days: 1,
+      reason: 'Việc cá nhân',
+      status: 'REJECTED',
+      approverNote: 'Trùng đợt bàn giao dự án',
+      ...decided,
+    },
+  });
 }
 
 // Chỉ seed khi chưa có loại nghỉ nào (không hồi sinh loại nghỉ/đơn mà HR đã xóa). Quỹ phép 12 ngày
@@ -617,8 +614,9 @@ export async function seedLeave(prisma: PrismaClient, now = new Date()) {
   const base = new Date(`${vnDay(now)}T00:00:00.000Z`);
   await seedLeaveDecided(prisma, base, year, emps);
   // Thứ 2 của tuần kế tiếp.
-  const monday = addDays(base, (8 - base.getUTCDay()) % 7 || 7);
-  if (monday.getUTCFullYear() !== year) return;
+  // Nếu tuần kế tiếp sang năm mới (cuối tháng 12) thì dùng Thứ 2 của tuần hiện tại để vẫn có đơn PENDING.
+  let monday = addDays(base, (8 - base.getUTCDay()) % 7 || 7);
+  if (monday.getUTCFullYear() !== year) monday = addDays(monday, -7);
   const annual = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Phép năm' } });
   const personal = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Việc riêng' } });
   const samples = [

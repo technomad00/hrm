@@ -170,10 +170,27 @@ export class EmployeesService {
     if (e.startDate && ymd(e.startDate)! > date) {
       throw new BadRequestException('Ngày nghỉ việc không được trước ngày vào làm');
     }
-    const updated = await this.prisma.employee.update({
-      where: { id },
-      data: { status: 'DA_NGHI', terminationDate: toDate(date) as Date },
-      include,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Tự khóa tài khoản đăng nhập của nhân viên nghỉ việc (cùng transaction).
+      const account = await tx.user.findUnique({ where: { employeeId: id } });
+      if (account?.isActive) {
+        if (account.role === Role.ADMIN_HR) {
+          const others = await tx.user.count({
+            where: { role: Role.ADMIN_HR, isActive: true, id: { not: account.id } },
+          });
+          if (others === 0) {
+            throw new BadRequestException(
+              'Không thể cho nghỉ việc: đây là tài khoản Admin/HR đang hoạt động cuối cùng của hệ thống',
+            );
+          }
+        }
+        await tx.user.update({ where: { id: account.id }, data: { isActive: false } });
+      }
+      return tx.employee.update({
+        where: { id },
+        data: { status: 'DA_NGHI', terminationDate: toDate(date) as Date },
+        include,
+      });
     });
     return this.toView(updated, true);
   }

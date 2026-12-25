@@ -4,6 +4,10 @@ import { canManageOrg } from '@/auth/permissions';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/HomePage';
+import { AssetCategoriesPage } from '@/pages/AssetCategoriesPage';
+import { AssetDetailPage } from '@/pages/AssetDetailPage';
+import { AssetFormPage } from '@/pages/AssetFormPage';
+import { AssetsPage } from '@/pages/AssetsPage';
 import { OrgPage } from '@/pages/OrgPage';
 import { EmployeeDetailPage } from '@/pages/EmployeeDetailPage';
 import { EmployeeFormPage } from '@/pages/EmployeeFormPage';
@@ -30,6 +34,11 @@ export function App() {
             </Route>
             <Route path="employees/:id" element={<EmployeeDetailPage />} />
             <Route path="org" element={<OrgPage />} />
+            <Route path="assets" element={<AssetsPage />} />
+            <Route path="assets/new" element={<AssetFormPage />} />
+            <Route path="assets/categories" element={<AssetCategoriesPage />} />
+            <Route path="assets/:id" element={<AssetDetailPage />} />
+            <Route path="assets/:id/edit" element={<AssetFormPage />} />
             <Route path="*" element={<p>Không tìm thấy trang.</p>} />
           </Route>
         </Route>

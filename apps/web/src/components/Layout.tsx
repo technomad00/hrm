@@ -10,6 +10,7 @@ const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
   { to: '/', label: 'Trang chủ', end: true },
   { to: '/employees', label: 'Nhân viên' },
   { to: '/org', label: 'Phòng ban & chức danh' },
+  { to: '/assets', label: 'Tài sản' },
 ];
 
 const ROLE_LABEL: Record<Role, string> = {

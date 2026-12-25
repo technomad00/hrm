@@ -16,6 +16,7 @@ describe('Dashboard khớp dữ liệu seed (e2e)', () => {
   };
 
   beforeAll(async () => {
+    await resetDb(prisma);
     process.env.SEED_ADMIN_EMAIL = 'seed-admin@dash.test';
     process.env.SEED_ADMIN_PASSWORD = 'Seed@12345';
     await resetDb(prisma);
@@ -38,7 +39,7 @@ describe('Dashboard khớp dữ liệu seed (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
     await resetDb(prisma);
     await prisma.$disconnect();
   });

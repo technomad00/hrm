@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Download, FileDown, Plus, Upload } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
 import { canManageOrg } from '@/auth/permissions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { api } from '@/lib/api';
+import { ApiError, ImportError, api, downloadFile, uploadFile, type RowError } from '@/lib/api';
 import {
   STATUS_LABEL,
   TYPE_LABEL,
@@ -77,6 +77,56 @@ export function EmployeesPage() {
     placeholderData: (prev) => prev,
   });
 
+  const qc = useQueryClient();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{
+    ok: boolean;
+    text: string;
+    errors?: RowError[];
+    error?: boolean;
+  } | null>(null);
+
+  // Xuất theo đúng bộ lọc đang áp dụng (không phân trang).
+  const filterQs = new URLSearchParams(
+    Object.entries({ q, departmentId, status }).filter(([, v]) => v),
+  ).toString();
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await fn();
+    } catch (e) {
+      setNotice({
+        ok: false,
+        error: true,
+        text: e instanceof ApiError ? e.message : 'Đã xảy ra lỗi.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onFile(ev: React.ChangeEvent<HTMLInputElement>) {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!file) return;
+    await run(async () => {
+      try {
+        const r = await uploadFile<{ created: number }>('/employees/import', file);
+        setNotice({ ok: true, text: `Đã nhập thành công ${r.created} nhân viên.` });
+        await qc.invalidateQueries({ queryKey: ['employees'] });
+      } catch (e) {
+        if (e instanceof ImportError) {
+          setNotice({ ok: false, text: e.message, errors: e.errors });
+          return;
+        }
+        throw e;
+      }
+    });
+  }
+
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -85,14 +135,83 @@ export function EmployeesPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Nhân viên</h1>
         {canWrite && (
-          <Button asChild size="sm">
-            <Link to="/employees/new">
-              <Plus className="h-4 w-4" />
-              Thêm nhân viên
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                run(() => downloadFile('/employees/import-template', 'mau-nhap-nhan-vien.xlsx'))
+              }
+            >
+              <FileDown className="h-4 w-4" />
+              Tải mẫu
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" />
+              Nhập Excel
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                run(() => downloadFile(`/employees/export?${filterQs}`, 'danh-sach-nhan-vien.xlsx'))
+              }
+            >
+              <Download className="h-4 w-4" />
+              Xuất Excel
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              className="hidden"
+              aria-label="Chọn file Excel để nhập"
+              onChange={onFile}
+            />
+            <Button asChild size="sm">
+              <Link to="/employees/new">
+                <Plus className="h-4 w-4" />
+                Thêm nhân viên
+              </Link>
+            </Button>
+          </div>
         )}
       </div>
+
+      {notice && (
+        <div
+          role={notice.errors?.length || notice.error ? 'alert' : 'status'}
+          className={cn(
+            'rounded-md border p-3 text-sm',
+            notice.ok
+              ? 'border-green-300 bg-green-50 text-green-900'
+              : 'border-destructive/50 bg-destructive/5 text-destructive',
+          )}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-medium">{notice.text}</p>
+            <button type="button" className="text-xs underline" onClick={() => setNotice(null)}>
+              Đóng
+            </button>
+          </div>
+          {notice.errors && (
+            <ul className="mt-2 max-h-60 list-disc space-y-1 overflow-y-auto pl-5 text-foreground">
+              {notice.errors.map((e, i) => (
+                <li key={i}>
+                  <b>Dòng {e.row}:</b> {e.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Input

@@ -26,7 +26,7 @@ describe('Auth (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
     await resetDb(prisma);
     await prisma.$disconnect();
   });

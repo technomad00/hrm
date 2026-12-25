@@ -90,6 +90,9 @@ model Employee {
   reports         Employee[]     @relation("EmployeeManager")
   headOf          Department[]   @relation("DepartmentHead")
   heldAssets      Asset[]
+  leaveBalances   LeaveBalance[]
+  leaveRequests   LeaveRequest[] @relation("LeaveOwner")
+  approvedLeaves  LeaveRequest[] @relation("LeaveApprover")
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
@@ -139,4 +142,63 @@ model Asset {
   @@index([status])
   @@index([currentHolderId])
   @@index([warrantyUntil])
+}
+
+enum HalfDay {
+  NONE
+  MORNING
+  AFTERNOON
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model LeaveType {
+  id             String         @id @default(uuid())
+  name           String         @unique
+  deductsBalance Boolean        @default(true)
+  requests       LeaveRequest[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+// Quỹ phép theo nhân viên/năm; tự tạo (12 ngày) khi truy cập lần đầu trong năm.
+model LeaveBalance {
+  id         String   @id @default(uuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  year       Int
+  totalDays  Float    @default(12)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([employeeId, year])
+}
+
+model LeaveRequest {
+  id           String      @id @default(uuid())
+  employeeId   String
+  employee     Employee    @relation("LeaveOwner", fields: [employeeId], references: [id], onDelete: Cascade)
+  typeId       String
+  type         LeaveType   @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  fromDate     DateTime    @db.Date
+  toDate       DateTime    @db.Date
+  halfDay      HalfDay     @default(NONE)
+  reason       String?
+  status       LeaveStatus @default(PENDING)
+  days         Float
+  approverId   String?
+  approver     Employee?   @relation("LeaveApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  approverNote String?
+  decidedAt    DateTime?
+  cancelledAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([employeeId, status])
+  @@index([fromDate, toDate])
 }

@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { seedAdmin, seedAssets, seedEmployeeProfiles, seedLeave, seedOrg } from '../src/seed';
-import { createApp } from './helpers';
+import { createApp, resetDb } from './helpers';
 
 // Số liệu dashboard phải khớp dữ liệu seed thật. Nếu seed đổi, cập nhật các con số dưới đây.
 describe('Dashboard khớp dữ liệu seed (e2e)', () => {
@@ -15,6 +15,7 @@ describe('Dashboard khớp dữ liệu seed (e2e)', () => {
   };
 
   beforeAll(async () => {
+    await resetDb(prisma);
     process.env.SEED_ADMIN_EMAIL = 'seed-admin@dash.test';
     process.env.SEED_ADMIN_PASSWORD = 'Seed@12345';
     await prisma.assetAssignment.deleteMany();

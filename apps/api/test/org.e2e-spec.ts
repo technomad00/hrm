@@ -110,6 +110,32 @@ describe('Phòng ban / chức danh + RBAC (e2e)', () => {
     await http().delete(`/api/positions/${c.body.id}`).set(h).expect(204);
   });
 
+  it('PATCH phòng ban với name=null → 400; chỉ description → 200', async () => {
+    const h = auth(Role.ADMIN_HR);
+    const d = await http().post('/api/departments').set(h).send({ name: 'PB null' }).expect(201);
+    await http().patch(`/api/departments/${d.body.id}`).set(h).send({ name: null }).expect(400);
+    const ok = await http()
+      .patch(`/api/departments/${d.body.id}`)
+      .set(h)
+      .send({ description: 'Chỉ mô tả' })
+      .expect(200);
+    expect(ok.body).toMatchObject({ name: 'PB null', description: 'Chỉ mô tả' });
+    await http().delete(`/api/departments/${d.body.id}`).set(h).expect(204);
+  });
+
+  it('PATCH chức danh với name=null → 400; chỉ description → 200', async () => {
+    const h = auth(Role.ADMIN_HR);
+    const p = await http().post('/api/positions').set(h).send({ name: 'CD null' }).expect(201);
+    await http().patch(`/api/positions/${p.body.id}`).set(h).send({ name: null }).expect(400);
+    const ok = await http()
+      .patch(`/api/positions/${p.body.id}`)
+      .set(h)
+      .send({ description: 'Chỉ mô tả' })
+      .expect(200);
+    expect(ok.body).toMatchObject({ name: 'CD null', description: 'Chỉ mô tả' });
+    await http().delete(`/api/positions/${p.body.id}`).set(h).expect(204);
+  });
+
   it('xóa phòng ban còn nhân viên → 400 tiếng Việt', async () => {
     const h = auth(Role.ADMIN_HR);
     const dep = await prisma.department.create({ data: { name: 'Có người' } });

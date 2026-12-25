@@ -3,6 +3,8 @@ import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { canManageOrg } from '@/auth/permissions';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { Layout } from '@/components/Layout';
+import { AccountsPage } from '@/pages/AccountsPage';
+import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { HomePage } from '@/pages/HomePage';
 import { AssetCategoriesPage } from '@/pages/AssetCategoriesPage';
 import { AssetDetailPage } from '@/pages/AssetDetailPage';
@@ -36,10 +38,12 @@ export function App() {
             <Route index element={<HomePage />} />
             <Route path="employees" element={<EmployeesPage />} />
             <Route element={<RequireAdmin />}>
+              <Route path="accounts" element={<AccountsPage />} />
               <Route path="employees/new" element={<EmployeeFormPage />} />
               <Route path="employees/:id/edit" element={<EmployeeFormPage />} />
             </Route>
             <Route path="employees/:id" element={<EmployeeDetailPage />} />
+            <Route path="account/password" element={<ChangePasswordPage />} />
             <Route path="org" element={<OrgPage />} />
             <Route path="assets" element={<AssetsPage />} />
             <Route path="assets/new" element={<AssetFormPage />} />

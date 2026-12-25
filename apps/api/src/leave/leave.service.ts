@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LeaveStatus, Prisma } from '@prisma/client';
+import { LeaveStatus, Prisma, Role } from '@prisma/client';
 import { AuthUser } from '../auth/current-user.decorator';
 import { EmployeesService } from '../employees/employees.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,6 +12,7 @@ import { countLeaveDays, LeaveDaysError } from './count-days';
 import {
   CreateLeaveRequestDto,
   CreateLeaveTypeDto,
+  DecisionDto,
   LeaveRangeDto,
   UpdateLeaveTypeDto,
 } from './dto';
@@ -31,7 +32,14 @@ const r = (n: number) => Math.round(n * 10) / 10;
 
 const requestInclude = {
   type: { select: { id: true, name: true, deductsBalance: true } },
-  employee: { select: { id: true, employeeCode: true, fullName: true } },
+  employee: {
+    select: {
+      id: true,
+      employeeCode: true,
+      fullName: true,
+      department: { select: { id: true, name: true } },
+    },
+  },
 } satisfies Prisma.LeaveRequestInclude;
 type RequestRow = Prisma.LeaveRequestGetPayload<{ include: typeof requestInclude }>;
 
@@ -294,5 +302,114 @@ export class LeaveService {
       include: requestInclude,
     });
     return (await this.view([updated]))[0];
+  }
+
+  // ---------- Duyệt đơn (1 cấp) ----------
+  // Điều kiện theo quan hệ: quản lý trực tiếp HOẶC trưởng phòng của nhân viên gửi đơn; ADMIN_HR duyệt tất cả.
+  // Không ai tự duyệt đơn của chính mình (kể cả ADMIN_HR).
+  private async selfEmployeeId(user: AuthUser): Promise<string | null> {
+    const u = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { employeeId: true },
+    });
+    return u?.employeeId ?? null;
+  }
+
+  private async decidableWhere(user: AuthUser): Promise<Prisma.LeaveRequestWhereInput> {
+    const selfId = await this.selfEmployeeId(user);
+    const notSelf: Prisma.LeaveRequestWhereInput = selfId ? { employeeId: { not: selfId } } : {};
+    if (user.role === Role.ADMIN_HR) return notSelf;
+    if (!selfId) return { id: { in: [] } };
+    return {
+      ...notSelf,
+      employee: { OR: [{ managerId: selfId }, { department: { headId: selfId } }] },
+    };
+  }
+
+  async pending(user: AuthUser) {
+    const rows = await this.prisma.leaveRequest.findMany({
+      where: { status: LeaveStatus.PENDING, ...(await this.decidableWhere(user)) },
+      include: requestInclude,
+      orderBy: [{ fromDate: 'asc' }, { createdAt: 'asc' }],
+    });
+    return this.view(rows);
+  }
+
+  private async decide(
+    user: AuthUser,
+    id: string,
+    status: 'APPROVED' | 'REJECTED',
+    dto: DecisionDto,
+  ) {
+    const selfId = await this.selfEmployeeId(user);
+    const note = dto.note ?? null;
+    if (status === 'REJECTED' && !note)
+      throw new BadRequestException('Vui lòng nhập lý do từ chối');
+    await this.prisma.$transaction(async (tx) => {
+      const row = await tx.leaveRequest.findUnique({ where: { id } });
+      if (!row) throw new NotFoundException('Không tìm thấy đơn nghỉ');
+      const allowed = await tx.leaveRequest.count({
+        where: { AND: [{ id }, await this.decidableWhere(user)] },
+      });
+      if (!allowed) throw new ForbiddenException('Bạn không có quyền xử lý đơn này');
+      // Điều kiện status trong WHERE: hai người duyệt cùng lúc thì chỉ một người thành công.
+      const res = await tx.leaveRequest.updateMany({
+        where: { id, status: LeaveStatus.PENDING },
+        data: { status, approverId: selfId, approverNote: note, decidedAt: new Date() },
+      });
+      if (res.count === 0) throw new BadRequestException('Chỉ xử lý được đơn đang chờ duyệt');
+    });
+    // Quỹ phép = tổng ngày các đơn APPROVED của loại có deductsBalance → trừ quỹ diễn ra cùng giao dịch này.
+    const updated = await this.prisma.leaveRequest.findUniqueOrThrow({
+      where: { id },
+      include: requestInclude,
+    });
+    return (await this.view([updated]))[0];
+  }
+
+  approve(user: AuthUser, id: string, dto: DecisionDto) {
+    return this.decide(user, id, 'APPROVED', dto);
+  }
+
+  reject(user: AuthUser, id: string, dto: DecisionDto) {
+    return this.decide(user, id, 'REJECTED', dto);
+  }
+
+  // Ai nghỉ hôm nay (đơn APPROVED phủ ngày). `date` chỉ để test/tra cứu; mặc định hôm nay theo giờ VN.
+  async today(user: AuthUser, date?: string) {
+    const day =
+      date ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+    const selfId = await this.selfEmployeeId(user);
+    let scope: Prisma.LeaveRequestWhereInput = {};
+    if (user.role !== Role.ADMIN_HR) {
+      scope = selfId
+        ? {
+            employeeId: { not: selfId },
+            employee: { OR: [{ managerId: selfId }, { department: { headId: selfId } }] },
+          }
+        : { id: { in: [] } };
+    }
+    const rows = await this.prisma.leaveRequest.findMany({
+      where: {
+        status: LeaveStatus.APPROVED,
+        fromDate: { lte: utc(day) },
+        toDate: { gte: utc(day) },
+        ...scope,
+      },
+      include: requestInclude,
+      orderBy: [{ employee: { employeeCode: 'asc' } }],
+    });
+    return {
+      date: day,
+      items: rows.map((r) => ({
+        id: r.id,
+        employee: r.employee,
+        type: { id: r.type.id, name: r.type.name },
+        fromDate: ymd(r.fromDate),
+        toDate: ymd(r.toDate),
+        halfDay: r.halfDay,
+        days: r.days,
+      })),
+    };
   }
 }

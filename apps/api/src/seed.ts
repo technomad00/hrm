@@ -534,14 +534,85 @@ const LEAVE_TYPES = [
 ];
 
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+// Ngày theo múi giờ Asia/Ho_Chi_Minh.
+const vnDay = (d: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d);
+
+// Đơn đã xử lý mẫu: 1 đơn APPROVED phủ hôm nay (NV004 nghỉ nửa ngày sáng, loại Việc riêng → "ai nghỉ hôm nay"),
+// 1 đơn APPROVED phép năm trong quá khứ (NV005, trừ quỹ), 1 đơn REJECTED (NV005).
+async function seedLeaveDecided(
+  prisma: PrismaClient,
+  today: Date,
+  year: number,
+  emps: { id: string; employeeCode: string }[],
+) {
+  const id = (c: string) => emps.find((e) => e.employeeCode === c)?.id;
+  const ids = { nv003: id('NV003'), nv004: id('NV004'), nv005: id('NV005') };
+  if (!ids.nv004 || !ids.nv005) return;
+  const personal = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Việc riêng' } });
+  const annual = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Phép năm' } });
+  const decided = { approverId: ids.nv003 ?? null, decidedAt: new Date() };
+  // Hôm nay nếu là Thứ 7/CN thì lùi về Thứ 6 gần nhất để đơn vẫn có ngày làm việc.
+  const dow = today.getUTCDay();
+  const day = dow === 0 ? addDays(today, -2) : dow === 6 ? addDays(today, -1) : today;
+  if (day.getUTCFullYear() === year) {
+    await prisma.leaveRequest.create({
+      data: {
+        employeeId: ids.nv004,
+        typeId: personal.id,
+        fromDate: day,
+        toDate: day,
+        halfDay: 'MORNING',
+        days: 0.5,
+        reason: 'Đi khám sức khỏe',
+        status: 'APPROVED',
+        ...decided,
+      },
+    });
+  }
+  // Ngày bắt đầu xác định: lùi 21 ngày rồi dời về Thứ 2–Thứ 5 gần nhất (Thứ 6 -1, Thứ 7 -2, CN -3);
+  // nếu rơi sang năm trước (đầu tháng 1) thì dùng Thứ 2 của 2 tuần sau hôm nay (vẫn trong năm hiện tại).
+  const past = addDays(today, -21);
+  const pastDow = past.getUTCDay();
+  let start = addDays(past, pastDow === 5 ? -1 : pastDow === 6 ? -2 : pastDow === 0 ? -3 : 0);
+  let rej = addDays(start, -14);
+  if (start.getUTCFullYear() !== year || rej.getUTCFullYear() !== year) {
+    start = addDays(addDays(today, (8 - today.getUTCDay()) % 7 || 7), 14);
+    rej = addDays(start, 7);
+  }
+  await prisma.leaveRequest.create({
+    data: {
+      employeeId: ids.nv005,
+      typeId: annual.id,
+      fromDate: start,
+      toDate: addDays(start, 1),
+      days: 2,
+      reason: 'Du lịch gia đình',
+      status: 'APPROVED',
+      ...decided,
+    },
+  });
+  await prisma.leaveRequest.create({
+    data: {
+      employeeId: ids.nv005,
+      typeId: annual.id,
+      fromDate: rej,
+      toDate: rej,
+      days: 1,
+      reason: 'Việc cá nhân',
+      status: 'REJECTED',
+      approverNote: 'Trùng đợt bàn giao dự án',
+      ...decided,
+    },
+  });
+}
 
 // Chỉ seed khi chưa có loại nghỉ nào (không hồi sinh loại nghỉ/đơn mà HR đã xóa). Quỹ phép 12 ngày
 // cho nhân viên đang làm trong năm hiện tại + vài đơn PENDING mẫu cho NV004/NV005.
 export async function seedLeave(prisma: PrismaClient, now = new Date()) {
   if ((await prisma.leaveType.count()) > 0) return;
   await prisma.leaveType.createMany({ data: LEAVE_TYPES, skipDuplicates: true });
-  const year = now.getUTCFullYear();
+  const year = Number(vnDay(now).slice(0, 4));
   const emps = await prisma.employee.findMany({
     where: { status: 'DANG_LAM' },
     select: { id: true, employeeCode: true },
@@ -550,10 +621,12 @@ export async function seedLeave(prisma: PrismaClient, now = new Date()) {
     data: emps.map((e) => ({ employeeId: e.id, year, totalDays: 12 })),
     skipDuplicates: true,
   });
+  const base = new Date(`${vnDay(now)}T00:00:00.000Z`);
+  await seedLeaveDecided(prisma, base, year, emps);
   // Thứ 2 của tuần kế tiếp.
-  const base = new Date(`${iso(now)}T00:00:00.000Z`);
-  const monday = addDays(base, (8 - base.getUTCDay()) % 7 || 7);
-  if (monday.getUTCFullYear() !== year) return;
+  // Lùi từng tuần cho tới khi đơn NV005 (Thứ 3–Thứ 4) nằm trọn trong năm hiện tại → luôn có ≥1 đơn PENDING.
+  let monday = addDays(base, (8 - base.getUTCDay()) % 7 || 7);
+  while (addDays(monday, 2).getUTCFullYear() !== year) monday = addDays(monday, -7);
   const annual = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Phép năm' } });
   const personal = await prisma.leaveType.findUniqueOrThrow({ where: { name: 'Việc riêng' } });
   const samples = [

@@ -93,14 +93,6 @@ export class OrgService {
     );
   }
 
-  // ---- Danh sách nhân viên tối thiểu (chọn trưởng phòng) ----
-  listEmployeeOptions() {
-    return this.prisma.employee.findMany({
-      select: { id: true, employeeCode: true, fullName: true },
-      orderBy: { fullName: 'asc' },
-    });
-  }
-
   // ---- helpers ----
   private async assertEmployee(id?: string | null) {
     if (!id) return;

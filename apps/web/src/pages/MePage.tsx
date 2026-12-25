@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
 import { fmtDate } from '@/lib/assets';
 import { formatDate, GENDER_LABEL, TYPE_LABEL, type Employee } from '@/lib/employees';
+import { QK_ME_OVERVIEW } from '@/lib/queryKeys';
 import { contactSchema, type MeOverview } from '@/lib/me';
 
 function Row({ label, value }: { label: string; value?: string | null }) {
@@ -36,7 +37,7 @@ function ContactForm({ profile }: { profile: Employee }) {
     onSuccess: () => {
       setOk(true);
       setError('');
-      qc.invalidateQueries({ queryKey: ['me'] });
+      qc.invalidateQueries({ queryKey: [...QK_ME_OVERVIEW] });
     },
     onError: (e) => {
       setOk(false);
@@ -87,7 +88,7 @@ function ContactForm({ profile }: { profile: Employee }) {
 }
 
 export function MePage() {
-  const q = useQuery({ queryKey: ['me'], queryFn: () => api<MeOverview>('/me') });
+  const q = useQuery({ queryKey: [...QK_ME_OVERVIEW], queryFn: () => api<MeOverview>('/me') });
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Đang tải…</p>;
   if (q.isError || !q.data) {
     return (

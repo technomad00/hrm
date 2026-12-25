@@ -29,6 +29,16 @@ export const createAccountSchema = z.object({
   password,
 });
 
+export const createAccountFromPageSchema = createAccountSchema.extend({
+  employeeId: z.string().min(1, 'Chọn nhân viên'),
+});
+
+// Nhân viên chưa có tài khoản = không nằm trong tập employeeId của các tài khoản hiện có.
+export function withoutAccount<T extends { id: string }>(employees: T[], accounts: Account[]): T[] {
+  const taken = new Set(accounts.map((a) => a.employee?.id).filter(Boolean));
+  return employees.filter((e) => !taken.has(e.id));
+}
+
 export const changePasswordSchema = z
   .object({
     oldPassword: z.string().min(1, 'Nhập mật khẩu cũ'),

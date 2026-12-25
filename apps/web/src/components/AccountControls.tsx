@@ -48,7 +48,11 @@ export function AccountControls({ account, isSelf }: { account: Account; isSelf:
           className={`${SELECT_CLASS} w-auto`}
           value={account.role}
           disabled={isSelf || patch.isPending}
-          onChange={(e) => patch.mutate({ role: e.target.value as Role })}
+          onChange={(e) => {
+            if (window.confirm('Đổi vai trò của tài khoản này?')) {
+              patch.mutate({ role: e.target.value as Role });
+            }
+          }}
         >
           {ROLE_OPTIONS.map((r) => (
             <option key={r.value} value={r.value}>
@@ -60,7 +64,12 @@ export function AccountControls({ account, isSelf }: { account: Account; isSelf:
           size="sm"
           variant={account.isActive ? 'destructive' : 'outline'}
           disabled={isSelf || patch.isPending}
-          onClick={() => patch.mutate({ isActive: !account.isActive })}
+          onClick={() => {
+            const msg = account.isActive
+              ? 'Khóa tài khoản này? Người dùng sẽ bị đăng xuất ngay.'
+              : 'Mở khóa tài khoản này?';
+            if (window.confirm(msg)) patch.mutate({ isActive: !account.isActive });
+          }}
         >
           {account.isActive ? 'Khóa' : 'Mở khóa'}
         </Button>

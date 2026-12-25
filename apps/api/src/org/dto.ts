@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 // Chuỗi rỗng → null (để xóa trường tùy chọn).
@@ -22,7 +22,8 @@ export class CreatePositionDto {
 
 export class UpdatePositionDto {
   @Transform(trim)
-  @IsOptional()
+  // Không dùng @IsOptional: nó bỏ qua cả null → Prisma lỗi 500 (cột NOT NULL).
+  @ValidateIf((_, v) => v !== undefined)
   @IsString({ message: 'Tên phải là chuỗi' })
   @MinLength(1, { message: 'Tên không được để trống' })
   @MaxLength(100, { message: 'Tên tối đa 100 ký tự' })

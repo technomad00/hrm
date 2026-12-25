@@ -78,6 +78,7 @@ export class OrgController {
   }
 
   // Tạm thời cho form chọn trưởng phòng; T3 sẽ thay bằng module nhân viên đầy đủ.
+  @Roles(Role.ADMIN_HR)
   @Get('employees/options')
   employeeOptions() {
     return this.org.listEmployeeOptions();

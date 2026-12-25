@@ -33,8 +33,15 @@ const EMPLOYEES = [
   { employeeCode: 'NV004', fullName: 'Phạm Minh Dũng', dept: 'Kỹ thuật', pos: 'Nhân viên' },
 ];
 
-// Idempotent: upsert theo khóa duy nhất, không ghi đè dữ liệu đã chỉnh sửa.
+// Chỉ seed khi chưa có dữ liệu tổ chức. Entrypoint chạy seed ở mọi lần start nên không được
+// tạo lại phòng ban/chức danh/nhân viên mà admin đã xóa, đổi tên hoặc bỏ trưởng phòng.
 export async function seedOrg(prisma: PrismaClient) {
+  const [d, p, e] = await Promise.all([
+    prisma.department.count(),
+    prisma.position.count(),
+    prisma.employee.count(),
+  ]);
+  if (d + p + e > 0) return;
   for (const d of DEPARTMENTS) {
     await prisma.department.upsert({ where: { name: d.name }, update: {}, create: d });
   }

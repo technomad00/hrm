@@ -134,20 +134,28 @@ describe('Phòng ban / chức danh + RBAC (e2e)', () => {
     await http().delete(`/api/positions/${pos.id}`).set(h).expect(204);
   });
 
-  it('seed idempotent', async () => {
+  it('seed idempotent và không hồi sinh dữ liệu admin đã xóa', async () => {
+    await prisma.employee.deleteMany();
+    await prisma.department.deleteMany();
+    await prisma.position.deleteMany();
     await seedOrg(prisma);
-    const before = [
+    const count = async () => [
       await prisma.department.count(),
       await prisma.position.count(),
       await prisma.employee.count(),
     ];
-    await seedOrg(prisma);
-    const after = [
-      await prisma.department.count(),
-      await prisma.position.count(),
-      await prisma.employee.count(),
-    ];
-    expect(after).toEqual(before);
+    const before = await count();
     expect(before[0]).toBeGreaterThanOrEqual(4);
+    await seedOrg(prisma);
+    expect(await count()).toEqual(before);
+
+    // Admin xóa chức danh, bỏ trưởng phòng, đổi tên phòng → seed lại không đổi gì.
+    await prisma.position.deleteMany({ where: { name: 'Thực tập sinh' } });
+    await prisma.department.updateMany({ where: { name: 'Kỹ thuật' }, data: { headId: null } });
+    await prisma.department.updateMany({ where: { name: 'Nhân sự' }, data: { name: 'HR' } });
+    await seedOrg(prisma);
+    expect(await prisma.position.count({ where: { name: 'Thực tập sinh' } })).toBe(0);
+    expect(await prisma.department.count({ where: { name: 'Nhân sự' } })).toBe(0);
+    expect((await prisma.department.findFirst({ where: { name: 'Kỹ thuật' } }))?.headId).toBeNull();
   });
 });

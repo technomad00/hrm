@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError, api } from '@/lib/api';
 import { formatDate, GENDER_LABEL, TYPE_LABEL, type Employee } from '@/lib/employees';
+import { EmployeeAccountCard } from '@/components/EmployeeAccountCard';
 import { StatusBadge } from './EmployeesPage';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -183,6 +184,14 @@ export function EmployeeDetailPage() {
           </dl>
         </CardContent>
       </Card>
+
+      {canWrite && (
+        <EmployeeAccountCard
+          employeeId={e.id}
+          email={e.email}
+          canCreate={e.status === 'DANG_LAM'}
+        />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>

@@ -26,6 +26,11 @@ Lấy từ `.env` (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`). Mặc định tro
 - Mật khẩu: `Admin@12345`
 - Vai trò: `ADMIN_HR`
 
+Tài khoản demo khác (tạo khi `SEED_MANAGER_PASSWORD` / `SEED_EMPLOYEE_PASSWORD` được đặt, mặc định trong `.env.example`):
+
+- `nv003@congty.vn` / `Manager@12345` – `MANAGER` (trưởng phòng Kỹ thuật, quản lý NV004, NV005)
+- `nv005@congty.vn` / `Employee@12345` – `EMPLOYEE`
+
 > Đổi các giá trị này (và `JWT_SECRET`) khi triển khai thật. Seed không ghi đè tài khoản đã tồn tại.
 
 ## Chạy dev local

@@ -487,6 +487,35 @@ export async function seedEmployeeProfiles(prisma: PrismaClient) {
   });
 }
 
+// Tài khoản demo: MANAGER (NV003 – trưởng phòng Kỹ thuật, quản lý NV004/NV005) và EMPLOYEE (NV005).
+// Chỉ tạo khi đặt SEED_MANAGER_PASSWORD / SEED_EMPLOYEE_PASSWORD; idempotent, không ghi đè.
+const DEMO_USERS: { code: string; role: Role; envKey: string }[] = [
+  { code: 'NV003', role: Role.MANAGER, envKey: 'SEED_MANAGER_PASSWORD' },
+  { code: 'NV005', role: Role.EMPLOYEE, envKey: 'SEED_EMPLOYEE_PASSWORD' },
+];
+
+export async function seedDemoUsers(prisma: PrismaClient) {
+  for (const d of DEMO_USERS) {
+    const password = process.env[d.envKey];
+    if (!password) continue;
+    const emp = await prisma.employee.findUnique({
+      where: { employeeCode: d.code },
+      include: { user: true },
+    });
+    const email = emp?.email?.trim().toLowerCase();
+    if (!emp || !email || emp.user || emp.status !== 'DANG_LAM') continue;
+    if (await prisma.user.findUnique({ where: { email } })) continue;
+    await prisma.user.create({
+      data: {
+        email,
+        passwordHash: await bcrypt.hash(password, 10),
+        role: d.role,
+        employeeId: emp.id,
+      },
+    });
+  }
+}
+
 async function main() {
   const prisma = new PrismaClient();
   try {
@@ -494,6 +523,7 @@ async function main() {
     await seedOrg(prisma);
     await seedEmployeeProfiles(prisma);
     await seedAssets(prisma);
+    await seedDemoUsers(prisma);
     console.log(`Seed OK: ${u.email}`);
   } finally {
     await prisma.$disconnect();

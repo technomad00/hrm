@@ -125,7 +125,7 @@ export class CreateAssetDto extends AssetFields {
   @IsUUID('all', { message: 'Loại tài sản không hợp lệ' })
   categoryId!: string;
 
-  @IsOptional()
+  @ValidateIf((_, v) => v !== undefined)
   @IsIn(MANUAL_STATUSES, { message: STATUS_MSG })
   status?: AssetStatus;
 }
@@ -148,7 +148,7 @@ export class UpdateAssetDto extends AssetFields {
   categoryId?: string;
 
   // IN_USE chỉ được giữ nguyên nếu tài sản đang IN_USE (service kiểm tra).
-  @IsOptional()
+  @ValidateIf((_, v) => v !== undefined)
   @IsEnum(AssetStatus, { message: 'Trạng thái không hợp lệ' })
   status?: AssetStatus;
 }

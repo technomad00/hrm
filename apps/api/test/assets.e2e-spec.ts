@@ -174,6 +174,20 @@ describe('Tài sản (e2e)', () => {
     await http().patch(`/api/assets/${a.id}`).set(admin).send({ status: 'BROKEN' }).expect(200);
   });
 
+  it('status: null → 400 (không phải 500) cho tạo và sửa', async () => {
+    await http()
+      .post('/api/assets')
+      .set(admin)
+      .send({ name: 'x', categoryId: laptopCat, status: null })
+      .expect(400);
+    const a = await prisma.asset.create({
+      data: { code: 'NULLST', name: 'N', categoryId: laptopCat },
+    });
+    await http().patch(`/api/assets/${a.id}`).set(admin).send({ status: null }).expect(400);
+    await http().patch(`/api/assets/${a.id}`).set(admin).send({ status: 'NOPE' }).expect(400);
+    await prisma.asset.delete({ where: { id: a.id } });
+  });
+
   it('sắp hết bảo hành: còn 10 ngày có, 40 ngày không, đã hết hạn không, hôm nay + 30 ngày có', async () => {
     await prisma.asset.deleteMany();
     const mk = (code: string, d: number | null) =>

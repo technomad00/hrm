@@ -179,3 +179,40 @@ export class ListAssetsQuery {
   @IsOptional()
   expiringSoon?: boolean;
 }
+
+const optText = (label: string, max: number) => [
+  Transform(emptyToNull),
+  IsOptional(),
+  IsString({ message: `${label} phải là chuỗi` }),
+  MaxLength(max, { message: `${label} tối đa ${max} ký tự` }),
+];
+
+export class AssignAssetDto {
+  @IsUUID('all', { message: 'Nhân viên không hợp lệ' })
+  employeeId!: string;
+
+  @apply(optText('Tình trạng khi cấp', 500))
+  conditionOnAssign?: string | null;
+
+  @apply(optText('Ghi chú', 500))
+  note?: string | null;
+}
+
+export const RETURN_STATUSES = [
+  AssetStatus.IN_STOCK,
+  AssetStatus.REPAIRING,
+  AssetStatus.BROKEN,
+  AssetStatus.LOST,
+  AssetStatus.DISPOSED,
+] as const;
+
+export class ReturnAssetDto {
+  @IsIn(RETURN_STATUSES, { message: 'Trạng thái sau thu hồi không hợp lệ' })
+  newStatus!: (typeof RETURN_STATUSES)[number];
+
+  @apply(optText('Tình trạng khi trả', 500))
+  conditionOnReturn?: string | null;
+
+  @apply(optText('Ghi chú', 500))
+  returnNote?: string | null;
+}

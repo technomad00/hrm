@@ -7,6 +7,8 @@ import { HomePage } from '@/pages/HomePage';
 import { AssetCategoriesPage } from '@/pages/AssetCategoriesPage';
 import { AssetDetailPage } from '@/pages/AssetDetailPage';
 import { AssetFormPage } from '@/pages/AssetFormPage';
+import { AssetLabelsPage } from '@/pages/AssetLabelsPage';
+import { HandoverPage } from '@/pages/HandoverPage';
 import { AssetsPage } from '@/pages/AssetsPage';
 import { OrgPage } from '@/pages/OrgPage';
 import { EmployeeDetailPage } from '@/pages/EmployeeDetailPage';
@@ -25,6 +27,11 @@ export function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
+          {/* Trang in: không có khung menu */}
+          <Route element={<RequireAdmin />}>
+            <Route path="assets/labels" element={<AssetLabelsPage />} />
+            <Route path="assets/:id/handover/:assignmentId" element={<HandoverPage />} />
+          </Route>
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="employees" element={<EmployeesPage />} />

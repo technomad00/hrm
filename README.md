@@ -70,3 +70,8 @@ apps/api   NestJS + Prisma (prisma/schema.prisma, prisma/migrations)
 apps/web   React + Vite
 docker-compose.yml, .env.example
 ```
+
+## Cấp phát tài sản & mã QR (T9)
+
+- `PUBLIC_WEB_URL` (trong `.env`) là URL gốc của web dùng để tạo mã QR `${PUBLIC_WEB_URL}/assets/:id`. Muốn quét bằng điện thoại cùng mạng LAN, đặt thành địa chỉ máy chủ, ví dụ `http://192.168.1.10:8080`. Để trống thì dùng origin đang mở trình duyệt.
+- Biên bản bàn giao: `/assets/:id/handover/:assignmentId?type=assign|return` (Ctrl+P ra 1 trang A4). Tem QR: chọn tài sản ở danh sách → "In tem QR".

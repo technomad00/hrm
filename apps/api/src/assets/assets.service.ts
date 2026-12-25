@@ -7,6 +7,8 @@ import {
 import { AssetStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  AssignAssetDto,
+  ReturnAssetDto,
   CreateAssetCategoryDto,
   CreateAssetDto,
   ListAssetsQuery,
@@ -172,14 +174,147 @@ export class AssetsService {
     if (dto.status && dto.status !== AssetStatus.IN_USE && cur.status === AssetStatus.IN_USE) {
       data.currentHolderId = null;
     }
+    const leavingUse =
+      !!dto.status && dto.status !== AssetStatus.IN_USE && cur.status === AssetStatus.IN_USE;
     const a = await this.guardCode(() =>
-      this.prisma.asset.update({ where: { id }, data, include: assetInclude }),
+      this.prisma.$transaction(async (tx) => {
+        if (leavingUse) {
+          await tx.assetAssignment.updateMany({
+            where: { assetId: id, returnedAt: null },
+            data: {
+              returnedAt: new Date(),
+              returnNote: 'Đóng khi đổi trạng thái thủ công',
+              statusOnReturn: dto.status,
+            },
+          });
+        }
+        return tx.asset.update({ where: { id }, data, include: assetInclude });
+      }),
     );
     return present(a, todayVN());
   }
 
+  // ---- Cấp phát / thu hồi (T9) ----
+  async assign(id: string, dto: AssignAssetDto) {
+    const emp = await this.prisma.employee.findUnique({ where: { id: dto.employeeId } });
+    if (!emp) throw new BadRequestException('Nhân viên không tồn tại');
+    if (emp.status === 'DA_NGHI') {
+      throw new BadRequestException('Không thể cấp tài sản cho nhân viên đã nghỉ việc');
+    }
+    const a = await this.guard('Tài sản đang được cấp phát', () =>
+      this.prisma.$transaction(async (tx) => {
+        // Cập nhật có điều kiện để hai yêu cầu đồng thời không cùng cấp một tài sản.
+        const r = await tx.asset.updateMany({
+          where: { id, status: AssetStatus.IN_STOCK },
+          data: { status: AssetStatus.IN_USE, currentHolderId: dto.employeeId },
+        });
+        if (r.count === 0) {
+          const cur = await tx.asset.findUnique({ where: { id }, select: { id: true } });
+          if (!cur) throw new NotFoundException('Không tìm thấy tài sản');
+          throw new BadRequestException('Chỉ cấp phát được tài sản đang "Trong kho"');
+        }
+        const asg = await tx.assetAssignment.create({
+          data: {
+            assetId: id,
+            employeeId: dto.employeeId,
+            conditionOnAssign: dto.conditionOnAssign,
+            note: dto.note,
+          },
+        });
+        const asset = await tx.asset.findUniqueOrThrow({ where: { id }, include: assetInclude });
+        return { asset, asg };
+      }),
+    );
+    return { assignment: a.asg, asset: present(a.asset, todayVN()) };
+  }
+
+  async giveBack(id: string, dto: ReturnAssetDto) {
+    const res = await this.prisma.$transaction(async (tx) => {
+      const open = await tx.assetAssignment.findFirst({ where: { assetId: id, returnedAt: null } });
+      if (!open) {
+        const cur = await tx.asset.findUnique({ where: { id }, select: { id: true } });
+        if (!cur) throw new NotFoundException('Không tìm thấy tài sản');
+        throw new BadRequestException('Tài sản không ở trạng thái đang cấp phát');
+      }
+      const closed = await tx.assetAssignment.updateMany({
+        where: { id: open.id, returnedAt: null },
+        data: {
+          returnedAt: new Date(),
+          conditionOnReturn: dto.conditionOnReturn,
+          statusOnReturn: dto.newStatus,
+          returnNote: dto.returnNote,
+        },
+      });
+      if (closed.count === 0) throw new BadRequestException('Tài sản đã được thu hồi');
+      await tx.asset.update({
+        where: { id },
+        data: { status: dto.newStatus, currentHolderId: null },
+      });
+      const asg = await tx.assetAssignment.findUniqueOrThrow({ where: { id: open.id } });
+      const asset = await tx.asset.findUniqueOrThrow({ where: { id }, include: assetInclude });
+      return { asg, asset };
+    });
+    return { assignment: res.asg, asset: present(res.asset, todayVN()) };
+  }
+
+  async history(id: string) {
+    const a = await this.prisma.asset.findUnique({ where: { id }, select: { id: true } });
+    if (!a) throw new NotFoundException('Không tìm thấy tài sản');
+    return this.prisma.assetAssignment.findMany({
+      where: { assetId: id },
+      include: { employee: { select: { id: true, employeeCode: true, fullName: true } } },
+      orderBy: { assignedAt: 'desc' },
+    });
+  }
+
+  // Dữ liệu cho biên bản bàn giao.
+  async assignmentDoc(id: string) {
+    const r = await this.prisma.assetAssignment.findUnique({
+      where: { id },
+      include: {
+        asset: { include: { category: { select: { id: true, name: true } } } },
+        employee: {
+          select: {
+            id: true,
+            employeeCode: true,
+            fullName: true,
+            department: { select: { name: true } },
+            position: { select: { name: true } },
+          },
+        },
+      },
+    });
+    if (!r) throw new NotFoundException('Không tìm thấy bản ghi cấp phát');
+    return r;
+  }
+
+  // Tài sản nhân viên đang giữ (dùng cho trang nhân viên và tự phục vụ).
+  async heldBy(employeeId: string) {
+    const rows = await this.prisma.assetAssignment.findMany({
+      where: { employeeId, returnedAt: null },
+      include: { asset: { include: { category: { select: { id: true, name: true } } } } },
+      orderBy: { assignedAt: 'desc' },
+    });
+    return rows.map((r) => ({
+      assignmentId: r.id,
+      assignedAt: r.assignedAt,
+      conditionOnAssign: r.conditionOnAssign,
+      asset: {
+        id: r.asset.id,
+        code: r.asset.code,
+        name: r.asset.name,
+        serial: r.asset.serial,
+        status: r.asset.status,
+        category: r.asset.category,
+      },
+    }));
+  }
+
   async remove(id: string) {
-    await this.guard('Không thể xóa tài sản', () => this.prisma.asset.delete({ where: { id } }));
+    await this.guard(
+      'Tài sản đã có lịch sử cấp phát, không thể xóa – hãy chuyển sang Thanh lý',
+      () => this.prisma.asset.delete({ where: { id } }),
+    );
   }
 
   // ---- helpers ----

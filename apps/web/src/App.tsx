@@ -12,6 +12,7 @@ import { AssetFormPage } from '@/pages/AssetFormPage';
 import { AssetLabelsPage } from '@/pages/AssetLabelsPage';
 import { HandoverPage } from '@/pages/HandoverPage';
 import { AssetsPage } from '@/pages/AssetsPage';
+import { MePage } from '@/pages/MePage';
 import { OrgPage } from '@/pages/OrgPage';
 import { EmployeeDetailPage } from '@/pages/EmployeeDetailPage';
 import { EmployeeFormPage } from '@/pages/EmployeeFormPage';
@@ -40,6 +41,7 @@ export function App() {
           </Route>
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
+            <Route path="me" element={<MePage />} />
             <Route path="employees" element={<EmployeesPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="leave/types" element={<LeaveTypesPage />} />

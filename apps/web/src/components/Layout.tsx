@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { KeyRound, LogOut, Menu, X } from 'lucide-react';
+import { CalendarDays, KeyRound, LogOut, Menu, User, X } from 'lucide-react';
 import { useAuth, type Role } from '@/auth/AuthContext';
 import { canManageOrg } from '@/auth/permissions';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 // Khung menu: các task sau sẽ thêm mục (phòng ban, nhân viên, nghỉ phép, tài sản...).
 const NAV_ITEMS: { to: string; label: string; end?: boolean; adminOnly?: boolean }[] = [
   { to: '/', label: 'Trang chủ', end: true },
+  { to: '/me', label: 'Của tôi' },
   { to: '/employees', label: 'Nhân viên' },
   { to: '/org', label: 'Phòng ban & chức danh' },
   { to: '/leave', label: 'Nghỉ phép', end: true },
@@ -48,9 +49,43 @@ function NavLinks({ onNavigate, role }: { onNavigate: () => void; role?: Role })
   );
 }
 
+// Thanh điều hướng dưới cùng trên mobile cho EMPLOYEE.
+const BOTTOM_ITEMS = [
+  { to: '/me', label: 'Của tôi', icon: User, end: true },
+  { to: '/leave', label: 'Nghỉ phép', icon: CalendarDays, end: true },
+  { to: '/account/password', label: 'Tài khoản', icon: KeyRound, end: true },
+];
+
+function BottomNav() {
+  return (
+    <nav
+      aria-label="Điều hướng nhanh"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t bg-card md:hidden"
+    >
+      {BOTTOM_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className={({ isActive }) =>
+            cn(
+              'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground',
+              isActive && 'text-primary',
+            )
+          }
+        >
+          <Icon className="h-5 w-5" aria-hidden />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 export function Layout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const isEmployee = user?.role === 'EMPLOYEE';
 
   return (
     <div className="min-h-screen md:flex">
@@ -100,9 +135,10 @@ export function Layout() {
             <NavLinks onNavigate={() => setOpen(false)} role={user?.role} />
           </div>
         )}
-        <main className="flex-1 p-4 md:p-6">
+        <main className={cn('flex-1 p-4 md:p-6', isEmployee && 'pb-20 md:pb-6')}>
           <Outlet />
         </main>
+        {isEmployee && <BottomNav />}
       </div>
     </div>
   );

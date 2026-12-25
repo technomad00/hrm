@@ -1,13 +1,10 @@
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { DashboardPage } from '@/pages/DashboardPage';
 
+// ADMIN_HR thấy dashboard; vai trò khác vào thẳng trang "Của tôi".
 export function HomePage() {
   const { user } = useAuth();
-  return (
-    <div>
-      <h1 className="text-xl font-semibold">Xin chào, {user?.email}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Chọn một mục trong menu để bắt đầu. Các chức năng sẽ được bổ sung dần.
-      </p>
-    </div>
-  );
+  if (user?.role === 'ADMIN_HR') return <DashboardPage />;
+  return <Navigate to="/me" replace />;
 }

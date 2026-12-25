@@ -27,6 +27,7 @@ describe('Trang của tôi + Dashboard (e2e)', () => {
     await prisma.leaveBalance.deleteMany();
     await prisma.leaveType.deleteMany();
     await prisma.user.deleteMany();
+    await prisma.assetAssignment.deleteMany();
     await prisma.asset.deleteMany();
     await prisma.assetCategory.deleteMany();
     await prisma.employee.deleteMany();

@@ -16,7 +16,11 @@ cp .env.example .env      # chỉnh JWT_SECRET, mật khẩu Admin... trước k
 docker compose up --build
 ```
 
-Mở http://localhost:8080 (đổi cổng bằng `WEB_PORT`). Container `api` tự chạy `prisma migrate deploy` và seed Admin (idempotent) khi khởi động. Web là bản build tĩnh (nginx), proxy `/api` tới api. Cả 3 service đều có healthcheck.
+Mở http://localhost:8080 (đổi cổng bằng `WEB_PORT`). Container `api` tự chạy `prisma migrate deploy` và seed dữ liệu mẫu (idempotent, chạy lại không nhân đôi) khi khởi động. Web là bản build tĩnh (nginx), proxy `/api` tới api. Cả 3 service đều có healthcheck.
+
+## Dữ liệu mẫu (seed)
+
+Seed tạo: 1 Admin, 1 Quản lý, 1 Nhân viên có tài khoản; 4 phòng ban; 10 nhân viên; 16 tài sản (đang cấp phát, trong kho, sắp hết bảo hành, đang sửa, hỏng, thanh lý, mất); các loại nghỉ + quỹ phép; 4 đơn nghỉ ở các trạng thái chờ duyệt / đã duyệt / từ chối. Chạy lại seed không ghi đè hay nhân đôi dữ liệu.
 
 ## Tài khoản mẫu
 
@@ -42,11 +46,15 @@ pnpm install
 set -a && . ./.env && set +a         # nạp biến môi trường cho API
 cd apps/api
 pnpm exec prisma migrate deploy      # áp migration
-pnpm build && pnpm seed              # tạo tài khoản Admin
+pnpm build && pnpm seed              # seed dữ liệu mẫu
 pnpm start:dev                       # API: http://localhost:3000/api
 # terminal khác
 pnpm dev:web                         # Web: http://localhost:5173 (proxy /api → :3000)
 ```
+
+## Ảnh chụp 375px
+
+Các màn chính ở viewport 375px: [`docs/screenshots-375px/`](docs/screenshots-375px).
 
 ## Lệnh kiểm tra (chạy ở thư mục gốc)
 

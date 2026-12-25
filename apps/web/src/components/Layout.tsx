@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // Khung menu: các task sau sẽ thêm mục (phòng ban, nhân viên, nghỉ phép, tài sản...).
-const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [{ to: '/', label: 'Trang chủ', end: true }];
+const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
+  { to: '/', label: 'Trang chủ', end: true },
+];
 
 const ROLE_LABEL: Record<Role, string> = {
   ADMIN_HR: 'Admin / HR',
@@ -14,43 +16,44 @@ const ROLE_LABEL: Record<Role, string> = {
   EMPLOYEE: 'Nhân viên',
 };
 
+function NavLinks({ onNavigate }: { onNavigate: () => void }) {
+  return (
+    <nav className="flex flex-col gap-1 p-2" aria-label="Menu chính">
+      {NAV_ITEMS.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.end}
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            cn(
+              'rounded-md px-3 py-2 text-sm font-medium hover:bg-accent',
+              isActive && 'bg-accent text-accent-foreground',
+            )
+          }
+        >
+          {item.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 export function Layout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
 
   return (
     <div className="min-h-screen md:flex">
-      <aside
-        className={cn(
-          'border-b bg-card md:block md:w-60 md:border-b-0 md:border-r',
-          open ? 'block' : 'hidden',
-        )}
-      >
+      <aside className={cn('hidden border-b bg-card md:block md:w-60 md:border-b-0 md:border-r')}>
         <div className="hidden h-14 items-center px-4 text-lg font-semibold md:flex">
           <Link to="/">HRM Mini</Link>
         </div>
-        <nav className="flex flex-col gap-1 p-2" aria-label="Menu chính">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                cn(
-                  'rounded-md px-3 py-2 text-sm font-medium hover:bg-accent',
-                  isActive && 'bg-accent text-accent-foreground',
-                )
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        <NavLinks onNavigate={() => setOpen(false)} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="order-first flex h-14 items-center gap-2 border-b bg-card px-3 md:px-6">
+        <header className="flex h-14 items-center gap-2 border-b bg-card px-3 md:px-6">
           <Button
             variant="ghost"
             size="icon"
@@ -72,6 +75,11 @@ export function Layout() {
             </Button>
           </div>
         </header>
+        {open && (
+          <div className="border-b bg-card md:hidden">
+            <NavLinks onNavigate={() => setOpen(false)} />
+          </div>
+        )}
         <main className="flex-1 p-4 md:p-6">
           <Outlet />
         </main>

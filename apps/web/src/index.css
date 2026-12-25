@@ -23,6 +23,10 @@
     --ring: 221 83% 53%;
     --radius: 0.5rem;
   }
-  * { @apply border-border; }
-  body { @apply bg-background text-foreground antialiased; }
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
 }

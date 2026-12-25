@@ -27,5 +27,6 @@ function run(cmd, args) {
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
+run('pnpm', ['exec', 'prisma', 'generate']);
 run('pnpm', ['exec', 'prisma', 'migrate', 'deploy']);
 run('pnpm', ['exec', 'jest', '--runInBand', ...process.argv.slice(2)]);

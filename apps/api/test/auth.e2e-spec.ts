@@ -78,15 +78,26 @@ describe('Auth (e2e)', () => {
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${login.body.accessToken}`)
       .expect(401);
-    await request(app.getHttpServer()).post('/api/auth/login').send({ email, password }).expect(401);
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email, password })
+      .expect(401);
     await prisma.user.update({ where: { email }, data: { isActive: true } });
   });
 
   it('seed admin idempotent', async () => {
+    const prev = { e: process.env.SEED_ADMIN_EMAIL, p: process.env.SEED_ADMIN_PASSWORD };
     process.env.SEED_ADMIN_EMAIL = 'seed@example.com';
     process.env.SEED_ADMIN_PASSWORD = 'Seed@12345';
-    await seedAdmin(prisma);
-    await seedAdmin(prisma);
+    try {
+      await seedAdmin(prisma);
+      await seedAdmin(prisma);
+    } finally {
+      if (prev.e === undefined) delete process.env.SEED_ADMIN_EMAIL;
+      else process.env.SEED_ADMIN_EMAIL = prev.e;
+      if (prev.p === undefined) delete process.env.SEED_ADMIN_PASSWORD;
+      else process.env.SEED_ADMIN_PASSWORD = prev.p;
+    }
     expect(await prisma.user.count({ where: { email: 'seed@example.com' } })).toBe(1);
   });
 

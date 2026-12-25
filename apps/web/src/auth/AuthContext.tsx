@@ -14,6 +14,8 @@ export interface User {
 interface AuthState {
   user: User | null;
   isLoading: boolean;
+  isError: boolean;
+  refetch: () => void;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
 }
@@ -26,7 +28,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const hasToken = !!tokenStore.get();
 
-  const { data: user, isLoading } = useQuery({
+  const {
+    data: user,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['me'],
     queryFn: () => api<User>('/auth/me'),
     enabled: hasToken,
@@ -67,10 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user: hasToken ? (user ?? null) : null,
       isLoading: hasToken && isLoading,
+      isError: hasToken && isError,
+      refetch: () => void refetch(),
       login,
       logout,
     }),
-    [hasToken, user, isLoading, login, logout],
+    [hasToken, user, isLoading, isError, refetch, login, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

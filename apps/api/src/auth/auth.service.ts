@@ -3,6 +3,9 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 
+// Hash bcrypt (cost 10) của một chuỗi ngẫu nhiên, không khớp mật khẩu nào.
+const DUMMY_HASH = bcrypt.hashSync('dummy-password-not-used', 10);
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -11,8 +14,11 @@ export class AuthService {
   ) {}
 
   async login(email: string, password: string) {
-    const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
-    const ok = user ? await bcrypt.compare(password, user.passwordHash) : false;
+    const user = await this.prisma.user.findUnique({
+      where: { email: email.trim().toLowerCase() },
+    });
+    // Luôn chạy bcrypt.compare (hash giả khi không có user) để tránh dò email qua timing.
+    const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
     if (!user || !ok) {
       throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
     }

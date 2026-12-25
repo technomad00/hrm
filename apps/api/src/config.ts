@@ -1,7 +1,7 @@
 export function jwtSecret(): string {
   const s = process.env.JWT_SECRET;
-  if (!s || s.length < 16) {
-    throw new Error('JWT_SECRET chưa được cấu hình (tối thiểu 16 ký tự)');
+  if (!s || s.length < 32) {
+    throw new Error('JWT_SECRET chưa được cấu hình (tối thiểu 32 ký tự)');
   }
   return s;
 }

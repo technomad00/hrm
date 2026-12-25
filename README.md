@@ -55,11 +55,11 @@ pnpm test
 
 ## API
 
-| Method | Đường dẫn | Mô tả |
-| --- | --- | --- |
-| POST | `/api/auth/login` | `{ email, password }` → `{ accessToken, user }` |
-| GET | `/api/auth/me` | Thông tin user hiện tại (cần Bearer token) |
-| GET | `/api/health` | Healthcheck (công khai) |
+| Method | Đường dẫn         | Mô tả                                           |
+| ------ | ----------------- | ----------------------------------------------- |
+| POST   | `/api/auth/login` | `{ email, password }` → `{ accessToken, user }` |
+| GET    | `/api/auth/me`    | Thông tin user hiện tại (cần Bearer token)      |
+| GET    | `/api/health`     | Healthcheck (công khai)                         |
 
 JwtAuthGuard áp dụng toàn cục; dùng decorator `@Public()` cho endpoint công khai. Guard đọc DB và từ chối user `isActive=false`. Vai trò: `ADMIN_HR`, `MANAGER`, `EMPLOYEE`. Múi giờ nghiệp vụ: Asia/Ho_Chi_Minh.
 

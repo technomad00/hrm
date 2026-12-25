@@ -5,6 +5,9 @@ describe('returnUrl', () => {
   it('chặn URL ngoài', () => {
     expect(safeReturnUrl('//evil.com')).toBe('/');
     expect(safeReturnUrl('https://evil.com')).toBe('/');
+    expect(safeReturnUrl('/\\evil.com')).toBe('/');
+    expect(safeReturnUrl('\\evil.com')).toBe('/');
+    expect(safeReturnUrl('/\\/evil.com')).toBe('/');
     expect(safeReturnUrl(null)).toBe('/');
   });
   it('giữ đường dẫn nội bộ', () => {

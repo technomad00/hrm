@@ -225,6 +225,62 @@ describe('Tài khoản & đổi mật khẩu (e2e)', () => {
     });
   });
 
+  describe('đồng bộ email nhân viên ↔ email đăng nhập', () => {
+    let empId: string;
+    beforeAll(async () => {
+      empId = (
+        await prisma.employee.create({
+          data: { employeeCode: 'SYNC1', fullName: 'NV SYNC1', email: 'sync1@acc.test' },
+        })
+      ).id;
+      await mkUser(prisma, 'sync1@acc.test', Role.EMPLOYEE, empId);
+    });
+
+    it('sửa email nhân viên → đăng nhập bằng email mới OK, email cũ 401', async () => {
+      await http()
+        .patch(`/api/employees/${empId}`)
+        .set(bearer('admin'))
+        .send({ email: '  Sync1.New@Acc.Test ' })
+        .expect(200);
+      expect((await login(app, 'sync1.new@acc.test')).status).toBe(200);
+      expect((await login(app, 'sync1@acc.test')).status).toBe(401);
+    });
+
+    it('trùng email tài khoản khác → 409, không đổi gì', async () => {
+      await http()
+        .patch(`/api/employees/${empId}`)
+        .set(bearer('admin'))
+        .send({ email: 'EMP@acc.test' })
+        .expect(409);
+      expect((await login(app, 'sync1.new@acc.test')).status).toBe(200);
+      const e = await prisma.employee.findUnique({ where: { id: empId } });
+      expect(e?.email?.trim().toLowerCase()).toBe('sync1.new@acc.test');
+    });
+
+    it('xóa email khi đã có tài khoản → 400', async () => {
+      for (const email of [null, '']) {
+        await http()
+          .patch(`/api/employees/${empId}`)
+          .set(bearer('admin'))
+          .send({ email })
+          .expect(400);
+      }
+      expect((await login(app, 'sync1.new@acc.test')).status).toBe(200);
+    });
+
+    it('options?withoutAccount=true chỉ gồm nhân viên đang làm chưa có tài khoản', async () => {
+      const res = await http()
+        .get('/api/employees/options?withoutAccount=true')
+        .set(bearer('admin'))
+        .expect(200);
+      const codes = res.body.map((x: { employeeCode: string }) => x.employeeCode);
+      expect(codes).toContain('N1');
+      expect(codes).not.toContain('GONE');
+      expect(codes).not.toContain('SYNC1');
+      expect(codes).not.toContain('M1');
+    });
+  });
+
   it('seed demo users: idempotent, đúng vai trò', async () => {
     const { seedDemoUsers } = await import('../src/seed');
     await prisma.user.deleteMany();

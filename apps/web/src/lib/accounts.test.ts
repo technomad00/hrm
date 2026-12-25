@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { changePasswordSchema, createAccountSchema } from './accounts';
+import {
+  changePasswordSchema,
+  createAccountFromPageSchema,
+  createAccountSchema,
+  withoutAccount,
+  type Account,
+} from './accounts';
 
 describe('createAccountSchema', () => {
   it('từ chối mật khẩu ngắn', () => {
@@ -25,4 +31,23 @@ describe('changePasswordSchema', () => {
         confirm: ok.oldPassword,
       }).success,
     ).toBe(false));
+});
+
+describe('createAccountFromPageSchema', () => {
+  it('bắt buộc chọn nhân viên', () => {
+    const base = { role: 'EMPLOYEE', password: '12345678' };
+    expect(createAccountFromPageSchema.safeParse({ ...base, employeeId: '' }).success).toBe(false);
+    expect(createAccountFromPageSchema.safeParse({ ...base, employeeId: 'e1' }).success).toBe(true);
+  });
+});
+
+describe('withoutAccount', () => {
+  it('bỏ nhân viên đã có tài khoản', () => {
+    const accounts = [
+      { id: 'u1', employee: { id: 'e1' } },
+      { id: 'u0', employee: null },
+    ] as unknown as Account[];
+    const out = withoutAccount([{ id: 'e1' }, { id: 'e2' }], accounts);
+    expect(out).toEqual([{ id: 'e2' }]);
+  });
 });

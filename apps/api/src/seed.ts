@@ -306,7 +306,7 @@ export async function seedAssets(prisma: PrismaClient, now = new Date()) {
     const holder = holderCode
       ? await prisma.employee.findUnique({ where: { employeeCode: holderCode } })
       : null;
-    await prisma.asset.create({
+    const created = await prisma.asset.create({
       data: {
         code: `TS-${String(i).padStart(4, '0')}`,
         name,
@@ -322,6 +322,16 @@ export async function seedAssets(prisma: PrismaClient, now = new Date()) {
         currentHolderId: status === 'IN_USE' ? (holder?.id ?? null) : null,
       },
     });
+    if (status === 'IN_USE' && holder) {
+      await prisma.assetAssignment.create({
+        data: {
+          assetId: created.id,
+          employeeId: holder.id,
+          assignedAt: day(Math.min(bought + 7, -1)),
+          conditionOnAssign: 'Máy mới, đầy đủ phụ kiện',
+        },
+      });
+    }
   }
   // Đồng bộ sequence để tài sản mới tiếp tục từ TS-0017.
   await prisma.$executeRaw`SELECT setval('asset_code_seq', ${i})`;

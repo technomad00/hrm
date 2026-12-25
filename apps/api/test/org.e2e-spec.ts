@@ -15,6 +15,7 @@ describe('Phòng ban / chức danh + RBAC (e2e)', () => {
   const auth = (r: Role) => ({ Authorization: `Bearer ${tokens[r]}` });
 
   beforeAll(async () => {
+    await prisma.assetAssignment.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.department.deleteMany();
     await prisma.position.deleteMany();
@@ -161,6 +162,7 @@ describe('Phòng ban / chức danh + RBAC (e2e)', () => {
   });
 
   it('seed idempotent và không hồi sinh dữ liệu admin đã xóa', async () => {
+    await prisma.assetAssignment.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.department.deleteMany();
     await prisma.position.deleteMany();

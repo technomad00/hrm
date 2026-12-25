@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
   { to: '/', label: 'Trang chủ', end: true },
   { to: '/org', label: 'Phòng ban & chức danh' },
+  { to: '/assets', label: 'Tài sản' },
 ];
 
 const ROLE_LABEL: Record<Role, string> = {

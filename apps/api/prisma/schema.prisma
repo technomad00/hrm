@@ -56,6 +56,52 @@ model Employee {
   manager      Employee?    @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
   reports      Employee[]   @relation("EmployeeManager")
   headOf       Department[] @relation("DepartmentHead")
+  heldAssets   Asset[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
+}
+
+enum AssetStatus {
+  IN_STOCK
+  IN_USE
+  REPAIRING
+  BROKEN
+  DISPOSED
+  LOST
+}
+
+model AssetCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  assets      Asset[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Mã tài sản tự sinh TS-0001 từ sequence "asset_code_seq" (tạo trong migration), sửa được, unique.
+model Asset {
+  id              String        @id @default(uuid())
+  code            String        @unique
+  name            String
+  categoryId      String
+  category        AssetCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand           String?
+  model           String?
+  serial          String?
+  specs           String?
+  purchaseDate    DateTime?     @db.Date
+  supplier        String?
+  purchasePrice   Decimal?      @db.Decimal(15, 0)
+  warrantyUntil   DateTime?     @db.Date
+  status          AssetStatus   @default(IN_STOCK)
+  currentHolderId String?
+  currentHolder   Employee?     @relation(fields: [currentHolderId], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([currentHolderId])
+  @@index([warrantyUntil])
 }

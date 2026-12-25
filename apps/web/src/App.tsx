@@ -3,6 +3,10 @@ import { AuthProvider } from '@/auth/AuthContext';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/HomePage';
+import { AssetCategoriesPage } from '@/pages/AssetCategoriesPage';
+import { AssetDetailPage } from '@/pages/AssetDetailPage';
+import { AssetFormPage } from '@/pages/AssetFormPage';
+import { AssetsPage } from '@/pages/AssetsPage';
 import { OrgPage } from '@/pages/OrgPage';
 import { LoginPage } from '@/pages/LoginPage';
 
@@ -15,6 +19,11 @@ export function App() {
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="org" element={<OrgPage />} />
+            <Route path="assets" element={<AssetsPage />} />
+            <Route path="assets/new" element={<AssetFormPage />} />
+            <Route path="assets/categories" element={<AssetCategoriesPage />} />
+            <Route path="assets/:id" element={<AssetDetailPage />} />
+            <Route path="assets/:id/edit" element={<AssetFormPage />} />
             <Route path="*" element={<p>Không tìm thấy trang.</p>} />
           </Route>
         </Route>

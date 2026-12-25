@@ -32,16 +32,3 @@ export async function login(app: INestApplication, email: string, password = PW)
   const res = await request(app.getHttpServer()).post('/api/auth/login').send({ email, password });
   return res;
 }
-
-/**
- * Dọn dữ liệu do suite khác để lại, theo đúng thứ tự khóa ngoại, trước khi suite tự dựng dữ liệu.
- * Không đụng danh mục (phòng ban, chức danh, loại phép, nhóm tài sản).
- */
-export async function resetDb(prisma: PrismaClient) {
-  await prisma.assetAssignment.deleteMany();
-  await prisma.asset.deleteMany();
-  await prisma.leaveRequest.deleteMany();
-  await prisma.leaveBalance.deleteMany();
-  await prisma.user.deleteMany();
-  await prisma.employee.deleteMany();
-}

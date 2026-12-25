@@ -7,7 +7,7 @@ import { AppModule } from '../src/app.module';
 import { seedAssets } from '../src/seed';
 import { configureApp } from '../src/setup';
 import { todayVN } from '../src/assets/assets.service';
-import { resetDb } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 const DAY = 86_400_000;
 const ymd = (offsetDays: number) =>
@@ -26,14 +26,6 @@ describe('Tài sản (e2e)', () => {
 
   beforeAll(async () => {
     await resetDb(prisma);
-    await prisma.assetAssignment.deleteMany();
-    await prisma.asset.deleteMany();
-    await prisma.assetCategory.deleteMany();
-    await prisma.employee.deleteMany();
-    await prisma.department.deleteMany();
-    await prisma.position.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.$executeRaw`SELECT setval('asset_code_seq', 1, false)`;
     const hash = await bcrypt.hash('Pass@12345', 4);
     for (const role of Object.values(Role)) {
       await prisma.user.create({
@@ -63,7 +55,8 @@ describe('Tài sản (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 

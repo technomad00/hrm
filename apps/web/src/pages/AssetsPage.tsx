@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, QrCode } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
 import { canManageAssets } from '@/auth/permissions';
 import { StatusBadge, WarrantyBadge } from '@/components/AssetBadges';
@@ -23,6 +23,14 @@ export function AssetsPage() {
   const [status, setStatus] = useState('');
   const [holderId, setHolderId] = useState('');
   const [expiringSoon, setExpiringSoon] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const nav = useNavigate();
+  const toggle = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
 
   const params = new URLSearchParams();
   if (q.trim()) params.set('q', q.trim());
@@ -56,6 +64,15 @@ export function AssetsPage() {
         <div className="flex flex-wrap gap-2">
           {canWrite && (
             <>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={picked.size === 0}
+                onClick={() => nav(`/assets/labels?ids=${[...picked].join(',')}`)}
+              >
+                <QrCode className="h-4 w-4" />
+                In tem QR ({picked.size})
+              </Button>
               <Button asChild variant="outline" size="sm">
                 <Link to="/assets/categories">Loại tài sản</Link>
               </Button>
@@ -160,6 +177,15 @@ export function AssetsPage() {
         {list.data?.map((a) => (
           <li key={a.id} className="rounded-md border bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
+              {canWrite && (
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  aria-label={`Chọn ${a.code} để in tem`}
+                  checked={picked.has(a.id)}
+                  onChange={() => toggle(a.id)}
+                />
+              )}
               <Link
                 to={`/assets/${a.id}`}
                 className="font-mono text-sm font-semibold text-primary underline-offset-2 hover:underline"
@@ -188,6 +214,20 @@ export function AssetsPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
+                {canWrite && (
+                  <th className="px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả"
+                      checked={picked.size > 0 && picked.size === list.data.length}
+                      onChange={(e) =>
+                        setPicked(
+                          e.target.checked ? new Set(list.data.map((a) => a.id)) : new Set(),
+                        )
+                      }
+                    />
+                  </th>
+                )}
                 <th className="px-3 py-2">Mã</th>
                 <th className="px-3 py-2">Tên</th>
                 <th className="px-3 py-2">Loại</th>
@@ -200,6 +240,16 @@ export function AssetsPage() {
             <tbody className="divide-y">
               {list.data.map((a) => (
                 <tr key={a.id}>
+                  {canWrite && (
+                    <td className="px-3 py-2">
+                      <input
+                        type="checkbox"
+                        aria-label={`Chọn ${a.code} để in tem`}
+                        checked={picked.has(a.id)}
+                        onChange={() => toggle(a.id)}
+                      />
+                    </td>
+                  )}
                   <td className="px-3 py-2 font-mono">
                     <Link to={`/assets/${a.id}`} className="text-primary hover:underline">
                       {a.code}

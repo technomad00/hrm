@@ -47,3 +47,42 @@ export const fmtDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'UTC' }) : '—';
 export const fmtMoney = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('vi-VN')} ₫`);
 export const toDateInput = (iso: string | null) => (iso ? iso.slice(0, 10) : '');
+
+export const RETURN_STATUSES: AssetStatus[] = [
+  'IN_STOCK',
+  'REPAIRING',
+  'BROKEN',
+  'LOST',
+  'DISPOSED',
+];
+
+export const fmtDateTime = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false })
+    : '—';
+
+export interface Assignment {
+  id: string;
+  assetId: string;
+  assignedAt: string;
+  conditionOnAssign: string | null;
+  note: string | null;
+  returnedAt: string | null;
+  conditionOnReturn: string | null;
+  returnNote: string | null;
+  employee: EmployeeRef;
+}
+
+export interface HeldAsset {
+  assignmentId: string;
+  assignedAt: string;
+  conditionOnAssign: string | null;
+  asset: {
+    id: string;
+    code: string;
+    name: string;
+    serial: string | null;
+    status: AssetStatus;
+    category: { id: string; name: string };
+  };
+}

@@ -12,8 +12,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { AuthUser, CurrentUser } from '../auth/current-user.decorator';
+import { EmployeesService } from '../employees/employees.service';
 import { Roles } from '../auth/roles.decorator';
 import {
+  AssignAssetDto,
+  ReturnAssetDto,
   CreateAssetCategoryDto,
   CreateAssetDto,
   ListAssetsQuery,
@@ -29,7 +33,47 @@ const uuid = new ParseUUIDPipe({
 // Đọc: mọi user đã đăng nhập. Ghi: chỉ ADMIN_HR.
 @Controller()
 export class AssetsController {
-  constructor(private readonly assets: AssetsService) {}
+  constructor(
+    private readonly assets: AssetsService,
+    private readonly employees: EmployeesService,
+  ) {}
+
+  // URL gốc của web để tạo QR (chưa cấu hình → web dùng origin hiện tại). Khai báo trước 'assets/:id'.
+  @Get('assets/config')
+  config() {
+    return { publicWebUrl: (process.env.PUBLIC_WEB_URL || '').replace(/\/+$/, '') || null };
+  }
+
+  @Roles(Role.ADMIN_HR)
+  @Get('asset-assignments/:id')
+  assignmentDoc(@Param('id', uuid) id: string) {
+    return this.assets.assignmentDoc(id);
+  }
+
+  // Phạm vi xem theo quy tắc của hồ sơ nhân viên (ADMIN_HR tất cả, MANAGER phạm vi mình, EMPLOYEE bản thân).
+  @Get('employees/:id/assets')
+  async heldBy(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    await this.employees.get(user, id);
+    return this.assets.heldBy(id);
+  }
+
+  @Roles(Role.ADMIN_HR)
+  @Get('assets/:id/assignments')
+  history(@Param('id', uuid) id: string) {
+    return this.assets.history(id);
+  }
+
+  @Roles(Role.ADMIN_HR)
+  @Post('assets/:id/assign')
+  assign(@Param('id', uuid) id: string, @Body() dto: AssignAssetDto) {
+    return this.assets.assign(id, dto);
+  }
+
+  @Roles(Role.ADMIN_HR)
+  @Post('assets/:id/return')
+  giveBack(@Param('id', uuid) id: string, @Body() dto: ReturnAssetDto) {
+    return this.assets.giveBack(id, dto);
+  }
 
   @Get('asset-categories')
   listCategories() {

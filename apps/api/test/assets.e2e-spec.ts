@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module';
 import { seedAssets } from '../src/seed';
 import { configureApp } from '../src/setup';
 import { todayVN } from '../src/assets/assets.service';
+import { resetDb } from './helpers';
 
 const DAY = 86_400_000;
 const ymd = (offsetDays: number) =>
@@ -24,6 +25,7 @@ describe('Tài sản (e2e)', () => {
   let emp = '';
 
   beforeAll(async () => {
+    await resetDb(prisma);
     await prisma.assetAssignment.deleteMany();
     await prisma.asset.deleteMany();
     await prisma.assetCategory.deleteMany();

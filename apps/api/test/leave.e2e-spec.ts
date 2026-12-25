@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { PrismaClient, Role } from '@prisma/client';
 import request from 'supertest';
 import { seedEmployeeProfiles, seedLeave, seedOrg } from '../src/seed';
-import { createApp, login, mkUser } from './helpers';
+import { createApp, login, mkUser, resetDb } from './helpers';
 
 describe('Nghỉ phép 1 (e2e)', () => {
   let app: INestApplication;
@@ -25,6 +25,7 @@ describe('Nghỉ phép 1 (e2e)', () => {
     http().post('/api/leave-requests').set(auth(k)).send(body(o));
 
   beforeAll(async () => {
+    await resetDb(prisma);
     await prisma.leaveRequest.deleteMany();
     await prisma.leaveBalance.deleteMany();
     await prisma.leaveType.deleteMany();

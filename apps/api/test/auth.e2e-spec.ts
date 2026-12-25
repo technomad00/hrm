@@ -6,6 +6,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/setup';
 import { seedAdmin } from '../src/seed';
+import { resetDb } from './helpers';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;
@@ -14,6 +15,7 @@ describe('Auth (e2e)', () => {
   const password = 'Admin@12345';
 
   beforeAll(async () => {
+    await resetDb(prisma);
     await prisma.user.deleteMany();
     await prisma.user.create({
       data: { email, passwordHash: await bcrypt.hash(password, 4), role: Role.ADMIN_HR },

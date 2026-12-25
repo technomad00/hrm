@@ -49,7 +49,7 @@ const COLUMNS: { key: Key; header: string; width: number }[] = [
   { key: 'address', header: 'Địa chỉ', width: 30 },
   { key: 'department', header: 'Phòng ban', width: 20 },
   { key: 'position', header: 'Chức danh', width: 20 },
-  { key: 'manager', header: 'Quản lý trực tiếp (mã NV)', width: 22 },
+  { key: 'manager', header: 'Quản lý trực tiếp (mã NV hoặc họ tên)', width: 22 },
   { key: 'startDate', header: 'Ngày vào làm', width: 14 },
   { key: 'employmentType', header: 'Loại hình', width: 15 },
   { key: 'status', header: 'Trạng thái', width: 12 },
@@ -97,7 +97,7 @@ function cellText(v: ExcelJS.CellValue): string {
         .join('')
         .trim();
     if ('result' in v) return cellText(v.result as ExcelJS.CellValue);
-    if ('text' in v) return String(v.text).trim();
+    if ('text' in v) return cellText(v.text as ExcelJS.CellValue);
     if ('error' in v) return '';
     return '';
   }
@@ -107,6 +107,12 @@ function cellText(v: ExcelJS.CellValue): string {
 // Chấp nhận YYYY-MM-DD, DD/MM/YYYY, D/M/YYYY. Trả null nếu không hợp lệ.
 function parseDate(s: string): string | null {
   let y: string, m: string, d: string;
+  if (/^\d{1,6}$/.test(s)) {
+    // Số serial của Excel (ngày 1 = 1900-01-01, đã bù lỗi năm nhuận 1900).
+    const n = Number(s);
+    if (n < 1 || n > 2958465) return null;
+    return new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 10);
+  }
   let r = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
   if (r) [, y, m, d] = r;
   else if ((r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) [, d, m, y] = r;
@@ -137,25 +143,6 @@ export class EmployeesExcelService {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Nhân viên');
     this.header(ws);
-    ws.addRow([
-      'NV001',
-      'Nguyễn Văn A',
-      '1990-05-20',
-      'Nam',
-      '012345678901',
-      '0901234567',
-      'a@congty.vn',
-      '12 Lê Lợi, Q1',
-      'Phòng Kinh doanh',
-      'Nhân viên',
-      '',
-      '2024-01-15',
-      'Chính thức',
-      'Đang làm',
-      '',
-      '0123456789 - Vietcombank',
-      'Dòng ví dụ – xóa trước khi nhập',
-    ]);
     // Cột ngày/CCCD/SĐT dạng văn bản để Excel không đổi định dạng.
     for (const k of [
       'dateOfBirth',
@@ -188,11 +175,11 @@ export class EmployeesExcelService {
       ['Ngày', 'YYYY-MM-DD (vd 2024-01-15) hoặc DD/MM/YYYY; hoặc ô ngày của Excel.'],
       [
         'Phòng ban / Chức danh',
-        'Ghi đúng tên đã có trong hệ thống (không phân biệt hoa thường). Để trống nếu không có.',
+        'Ghi tên đã có trong hệ thống (không phân biệt hoa thường, dấu). Để trống nếu không có.',
       ],
       [
         'Quản lý trực tiếp',
-        'Ghi Mã NV của người quản lý (đã có trong hệ thống hoặc nằm trong cùng file).',
+        'Ghi Mã NV hoặc họ tên của người quản lý (đã có trong hệ thống hoặc nằm trong cùng file). Nếu giá trị không khớp mã NV nào thì tra theo họ tên; tên trùng nhiều người thì phải ghi mã NV.',
       ],
       [
         'Lưu ý',
@@ -214,6 +201,10 @@ export class EmployeesExcelService {
       ],
     ];
     rows.forEach((r) => guide.addRow(r));
+    guide.addRow([
+      'Ví dụ một dòng dữ liệu',
+      'NV001 | Nguyễn Văn A | 1990-05-20 | Nam | 012345678901 | 0901234567 | a@congty.vn | 12 Lê Lợi, Q1 | Phòng Kinh doanh | Nhân viên | (quản lý: mã NV hoặc họ tên) | 2024-01-15 | Chính thức | Đang làm | | 0123456789 - Vietcombank | Ghi chú',
+    ]);
     guide.getColumn(2).alignment = { wrapText: true, vertical: 'top' };
     return Buffer.from(await wb.xlsx.writeBuffer());
   }
@@ -284,7 +275,7 @@ export class EmployeesExcelService {
     const [depts, poss, existing] = await Promise.all([
       this.prisma.department.findMany(),
       this.prisma.position.findMany(),
-      this.prisma.employee.findMany({ select: { id: true, employeeCode: true } }),
+      this.prisma.employee.findMany({ select: { id: true, employeeCode: true, fullName: true } }),
     ]);
     const deptBy = new Map(depts.map((d) => [fold(d.name), d.id]));
     const posBy = new Map(poss.map((p) => [fold(p.name), p.id]));
@@ -381,11 +372,34 @@ export class EmployeesExcelService {
     if (dataRows === 0) throw new BadRequestException('File không có dòng dữ liệu nào');
 
     // Quản lý trực tiếp: mã NV có sẵn hoặc nằm trong file; chặn vòng lặp trong file.
+    const codesInFile = new Set(parsed.map((p) => p.data.employeeCode));
+    const byName = new Map<string, Set<string>>();
+    const addName = (name: string, code: string) => {
+      const k = fold(name);
+      if (!byName.has(k)) byName.set(k, new Set());
+      byName.get(k)!.add(code);
+    };
+    for (const e of existing) addName(e.fullName, e.employeeCode);
+    for (const p of parsed)
+      if (p.data.employeeCode) addName(p.data.fullName ?? '', p.data.employeeCode);
+    const ambiguous = new Set<ParsedRow>();
+    for (const p of parsed) {
+      const m = p.managerCode;
+      if (!m || existingIds.has(m) || codesInFile.has(m)) continue;
+      const hits = byName.get(fold(m));
+      if (hits?.size === 1) p.managerCode = [...hits][0];
+      else if (hits && hits.size > 1) ambiguous.add(p);
+    }
     const managerOf = new Map(parsed.map((p) => [p.data.employeeCode, p.managerCode]));
     for (const p of parsed) {
       const m = p.managerCode;
       if (!m) continue;
-      if (m === p.data.employeeCode) {
+      if (ambiguous.has(p)) {
+        errors.push({
+          row: p.row,
+          message: 'Tên quản lý trùng nhiều nhân viên, hãy ghi mã NV',
+        });
+      } else if (m === p.data.employeeCode) {
         errors.push({ row: p.row, message: 'Không thể tự làm quản lý của mình' });
       } else if (!existingIds.has(m) && !managerOf.has(m)) {
         errors.push({ row: p.row, message: `Quản lý "${m}" không tồn tại` });

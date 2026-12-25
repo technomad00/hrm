@@ -6,6 +6,7 @@ import * as ExcelJS from 'exceljs';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/setup';
+import { resetDb } from './helpers';
 
 const HEAD = [
   'Mã NV',
@@ -18,7 +19,7 @@ const HEAD = [
   'Địa chỉ',
   'Phòng ban',
   'Chức danh',
-  'Quản lý trực tiếp (mã NV)',
+  'Quản lý trực tiếp (mã NV hoặc họ tên)',
   'Ngày vào làm',
   'Loại hình',
   'Trạng thái',
@@ -65,6 +66,7 @@ describe('Nhập/Xuất Excel nhân viên (e2e)', () => {
   };
 
   beforeAll(async () => {
+    await resetDb(prisma);
     await prisma.user.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.department.deleteMany();
@@ -208,5 +210,64 @@ describe('Nhập/Xuất Excel nhân viên (e2e)', () => {
     await wb3.xlsx.load(q.body);
     expect(wb3.worksheets[0].getRow(2).getCell(1).value).toBe('N01');
     expect(wb3.worksheets[0].rowCount).toBe(2);
+  });
+
+  it('quản lý ghi theo họ tên (trong DB và trong file, không phân biệt hoa/dấu)', async () => {
+    const buf = await xlsx([
+      R('M01', 'Phạm Sếp'),
+      R('M02', 'Nhân viên 1', { 10: 'pham sep' }), // tên người trong file
+      R('M03', 'Nhân viên 2', { 10: 'NGƯỜI CŨ' }), // tên người trong DB
+    ]);
+    await upload('admin', buf).expect(200);
+    const m2 = await prisma.employee.findUnique({
+      where: { employeeCode: 'M02' },
+      include: { manager: true },
+    });
+    const m3 = await prisma.employee.findUnique({
+      where: { employeeCode: 'M03' },
+      include: { manager: true },
+    });
+    expect(m2?.manager?.employeeCode).toBe('M01');
+    expect(m3?.manager?.employeeCode).toBe('OLD1');
+  });
+
+  it('tên quản lý trùng nhiều nhân viên → 422, tên không khớp ai → vẫn báo không tồn tại', async () => {
+    await prisma.employee.create({ data: { employeeCode: 'D01', fullName: 'Trùng Tên' } });
+    await prisma.employee.create({ data: { employeeCode: 'D02', fullName: 'Trung ten' } });
+    const before = await prisma.employee.count();
+    const res = await upload(
+      'admin',
+      await xlsx([
+        R('E01', 'A', { 10: 'Trùng Tên' }), // dòng 2
+        R('E02', 'B', { 10: 'Không Ai Cả' }), // dòng 3
+        R('E03', 'C', { 10: 'D01' }), // dòng 4: mã vẫn ưu tiên, hợp lệ
+      ]),
+    ).expect(422);
+    const err = (row: number) =>
+      res.body.errors.find((e: { row: number }) => e.row === row)?.message;
+    expect(err(2)).toMatch(/trùng nhiều nhân viên, hãy ghi mã NV/);
+    expect(err(3)).toMatch(/không tồn tại/);
+    expect(err(4)).toBeUndefined();
+    expect(await prisma.employee.count()).toBe(before);
+  });
+
+  it('điền file lấy từ import-template rồi import; ngày dạng serial Excel', async () => {
+    const res = await download('/api/employees/import-template');
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(res.body);
+    const ws = wb.worksheets[0];
+    expect(ws.rowCount).toBe(1); // không còn dòng ví dụ trong sheet dữ liệu
+    ws.addRow(R('T01', 'Mẫu Một', { 8: 'Phòng Kinh doanh' }));
+    ws.addRow(R('T02', 'Mẫu Hai', { 10: 'T01' }));
+    const r4 = ws.addRow(R('T03', 'Mẫu Ba', { 10: 'Mẫu Một' }));
+    r4.getCell(12).value = 45306 as unknown as string; // 2024-01-15
+    const buf = Buffer.from(await wb.xlsx.writeBuffer());
+    await upload('admin', buf).expect(200);
+    const t3 = await prisma.employee.findUnique({
+      where: { employeeCode: 'T03' },
+      include: { manager: true },
+    });
+    expect(t3?.manager?.employeeCode).toBe('T01');
+    expect(t3?.startDate?.toISOString().slice(0, 10)).toBe('2024-01-15');
   });
 });

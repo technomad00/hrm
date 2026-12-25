@@ -1,0 +1,8 @@
+module.exports = {
+  rootDir: '.',
+  testEnvironment: 'node',
+  testRegex: 'test/.*\\.e2e-spec\\.ts$',
+  transform: { '^.+\\.ts$': 'ts-jest' },
+  moduleFileExtensions: ['js', 'json', 'ts'],
+  maxWorkers: 1,
+};

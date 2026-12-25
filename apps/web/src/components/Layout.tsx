@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { LogOut, Menu, X } from 'lucide-react';
+import { KeyRound, LogOut, Menu, X } from 'lucide-react';
 import { useAuth, type Role } from '@/auth/AuthContext';
+import { canManageOrg } from '@/auth/permissions';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // Khung menu: các task sau sẽ thêm mục (phòng ban, nhân viên, nghỉ phép, tài sản...).
-const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
+const NAV_ITEMS: { to: string; label: string; end?: boolean; adminOnly?: boolean }[] = [
   { to: '/', label: 'Trang chủ', end: true },
   { to: '/employees', label: 'Nhân viên' },
   { to: '/org', label: 'Phòng ban & chức danh' },
+  { to: '/leave', label: 'Nghỉ phép', end: true },
+  { to: '/leave/approvals', label: 'Duyệt nghỉ phép' },
+  { to: '/leave/types', label: 'Loại nghỉ', adminOnly: true },
+  { to: '/leave/balances', label: 'Quỹ phép', adminOnly: true },
+  { to: '/assets', label: 'Tài sản' },
+  { to: '/accounts', label: 'Tài khoản', adminOnly: true },
 ];
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -18,10 +25,10 @@ const ROLE_LABEL: Record<Role, string> = {
   EMPLOYEE: 'Nhân viên',
 };
 
-function NavLinks({ onNavigate }: { onNavigate: () => void }) {
+function NavLinks({ onNavigate, role }: { onNavigate: () => void; role?: Role }) {
   return (
     <nav className="flex flex-col gap-1 p-2" aria-label="Menu chính">
-      {NAV_ITEMS.map((item) => (
+      {NAV_ITEMS.filter((i) => !i.adminOnly || canManageOrg(role)).map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
@@ -51,7 +58,7 @@ export function Layout() {
         <div className="hidden h-14 items-center px-4 text-lg font-semibold md:flex">
           <Link to="/">HRM Mini</Link>
         </div>
-        <NavLinks onNavigate={() => setOpen(false)} />
+        <NavLinks onNavigate={() => setOpen(false)} role={user?.role} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -71,6 +78,17 @@ export function Layout() {
               <div className="truncate font-medium">{user?.email}</div>
               <div className="text-xs text-muted-foreground">{user && ROLE_LABEL[user.role]}</div>
             </div>
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              aria-label="Đổi mật khẩu"
+              title="Đổi mật khẩu"
+            >
+              <Link to="/account/password">
+                <KeyRound className="h-4 w-4" />
+              </Link>
+            </Button>
             <Button variant="outline" size="sm" onClick={logout}>
               <LogOut className="h-4 w-4" />
               Đăng xuất
@@ -79,7 +97,7 @@ export function Layout() {
         </header>
         {open && (
           <div className="border-b bg-card md:hidden">
-            <NavLinks onNavigate={() => setOpen(false)} />
+            <NavLinks onNavigate={() => setOpen(false)} role={user?.role} />
           </div>
         )}
         <main className="flex-1 p-4 md:p-6">

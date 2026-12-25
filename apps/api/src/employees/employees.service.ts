@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 import { AuthUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -125,9 +130,9 @@ export class EmployeesService {
     return this.present(e, user, selfId);
   }
 
-  options() {
+  options(withoutAccount = false) {
     return this.prisma.employee.findMany({
-      where: { status: 'DANG_LAM' },
+      where: { status: 'DANG_LAM', ...(withoutAccount && { user: null }) },
       select: { id: true, employeeCode: true, fullName: true },
       orderBy: { fullName: 'asc' },
     });
@@ -147,7 +152,28 @@ export class EmployeesService {
   async update(id: string, dto: UpdateEmployeeDto) {
     await this.validate(dto, id);
     const updated = await this.guard(() =>
-      this.prisma.employee.update({ where: { id }, data: this.data(dto), include }),
+      this.prisma.$transaction(async (tx) => {
+        // Email đăng nhập = email nhân viên: đồng bộ sang User nếu đã có tài khoản.
+        if (dto.email !== undefined) {
+          const account = await tx.user.findUnique({ where: { employeeId: id } });
+          if (account) {
+            const next = dto.email?.trim().toLowerCase();
+            if (!next) {
+              throw new BadRequestException(
+                'Không thể xóa email của nhân viên đã có tài khoản đăng nhập',
+              );
+            }
+            if (next !== account.email) {
+              const dup = await tx.user.findUnique({ where: { email: next } });
+              if (dup && dup.id !== account.id) {
+                throw new ConflictException('Email đã được dùng cho một tài khoản khác');
+              }
+              await tx.user.update({ where: { id: account.id }, data: { email: next } });
+            }
+          }
+        }
+        return tx.employee.update({ where: { id }, data: this.data(dto), include });
+      }),
     );
     return this.toView(updated, true);
   }
@@ -212,7 +238,13 @@ export class EmployeesService {
       return await fn();
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError) {
-        if (e.code === 'P2002') throw new BadRequestException('Mã nhân viên đã tồn tại');
+        if (e.code === 'P2002') {
+          const target = String((e.meta as { target?: unknown })?.target ?? '');
+          if (target.includes('email')) {
+            throw new ConflictException('Email đã được dùng cho một tài khoản khác');
+          }
+          throw new BadRequestException('Mã nhân viên đã tồn tại');
+        }
         if (e.code === 'P2025') throw new NotFoundException('Không tìm thấy nhân viên');
       }
       throw e;

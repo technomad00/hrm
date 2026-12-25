@@ -48,8 +48,8 @@ export class EmployeesController {
   // Cho form chọn trưởng phòng / quản lý trực tiếp. Phải khai báo trước ':id'.
   @Roles(Role.ADMIN_HR)
   @Get('options')
-  options() {
-    return this.employees.options();
+  options(@Query('withoutAccount') withoutAccount?: string) {
+    return this.employees.options(withoutAccount === 'true');
   }
 
   @Roles(Role.ADMIN_HR)

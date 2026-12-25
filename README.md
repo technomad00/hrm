@@ -26,6 +26,11 @@ Lấy từ `.env` (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`). Mặc định tro
 - Mật khẩu: `Admin@12345`
 - Vai trò: `ADMIN_HR`
 
+Tài khoản demo khác (tạo khi `SEED_MANAGER_PASSWORD` / `SEED_EMPLOYEE_PASSWORD` được đặt, mặc định trong `.env.example`):
+
+- `nv003@congty.vn` / `Manager@12345` – `MANAGER` (trưởng phòng Kỹ thuật, quản lý NV004, NV005)
+- `nv005@congty.vn` / `Employee@12345` – `EMPLOYEE`
+
 > Đổi các giá trị này (và `JWT_SECRET`) khi triển khai thật. Seed không ghi đè tài khoản đã tồn tại.
 
 ## Chạy dev local
@@ -70,3 +75,8 @@ apps/api   NestJS + Prisma (prisma/schema.prisma, prisma/migrations)
 apps/web   React + Vite
 docker-compose.yml, .env.example
 ```
+
+## Cấp phát tài sản & mã QR (T9)
+
+- `PUBLIC_WEB_URL` (trong `.env`) là URL gốc của web dùng để tạo mã QR `${PUBLIC_WEB_URL}/assets/:id`. Muốn quét bằng điện thoại cùng mạng LAN, đặt thành địa chỉ máy chủ, ví dụ `http://192.168.1.10:8080`. Để trống thì dùng origin đang mở trình duyệt.
+- Biên bản bàn giao: `/assets/:id/handover/:assignmentId?type=assign|return` (Ctrl+P ra 1 trang A4). Tem QR: chọn tài sản ở danh sách → "In tem QR".

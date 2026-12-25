@@ -37,6 +37,7 @@ describe('Hồ sơ nhân viên (e2e)', () => {
 
   beforeAll(async () => {
     await prisma.user.deleteMany();
+    await prisma.assetAssignment.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.department.deleteMany();
     await prisma.position.deleteMany();
@@ -314,6 +315,7 @@ describe('Hồ sơ nhân viên (e2e)', () => {
 
   it('seed hồ sơ: ~10 nhân viên, có quản lý, idempotent', async () => {
     await prisma.user.deleteMany();
+    await prisma.assetAssignment.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.department.deleteMany();
     await prisma.position.deleteMany();

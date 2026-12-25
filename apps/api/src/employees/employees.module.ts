@@ -6,5 +6,6 @@ import { EmployeesService } from './employees.service';
 @Module({
   controllers: [EmployeesController],
   providers: [EmployeesService, EmployeesExcelService],
+  exports: [EmployeesService],
 })
 export class EmployeesModule {}

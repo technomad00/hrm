@@ -30,3 +30,14 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* In ấn: khổ A4, bỏ lề trình duyệt; dùng cho biên bản và tem QR */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  body {
+    background: #fff;
+  }
+}

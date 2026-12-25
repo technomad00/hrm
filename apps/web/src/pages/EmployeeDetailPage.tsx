@@ -9,7 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError, api } from '@/lib/api';
+import { StatusBadge as AssetStatusBadge } from '@/components/AssetBadges';
+import type { HeldAsset } from '@/lib/assets';
 import { formatDate, GENDER_LABEL, TYPE_LABEL, type Employee } from '@/lib/employees';
+import { EmployeeLeaveBalance } from '@/components/LeaveBalanceCard';
+import { EmployeeAccountCard } from '@/components/EmployeeAccountCard';
 import { StatusBadge } from './EmployeesPage';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -33,6 +37,12 @@ export function EmployeeDetailPage() {
   const q = useQuery({
     queryKey: ['employee', id],
     queryFn: () => api<Employee>(`/employees/${id}`),
+    retry: false,
+  });
+
+  const held = useQuery({
+    queryKey: ['employee-assets', id],
+    queryFn: () => api<HeldAsset[]>(`/employees/${id}/assets`),
     retry: false,
   });
 
@@ -119,6 +129,27 @@ export function EmployeeDetailPage() {
               onChange={(ev) => setDate(ev.target.value)}
             />
           </div>
+          {held.data && held.data.length > 0 && (
+            <div
+              role="alert"
+              className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+            >
+              <p className="font-medium">
+                Nhân viên này đang giữ {held.data.length} tài sản chưa thu hồi:
+              </p>
+              <ul className="list-disc pl-5">
+                {held.data.map((h) => (
+                  <li key={h.assignmentId}>
+                    <Link to={`/assets/${h.asset.id}`} className="underline">
+                      {h.asset.code}
+                    </Link>{' '}
+                    – {h.asset.name}
+                  </li>
+                ))}
+              </ul>
+              <p>Bạn vẫn có thể xác nhận nghỉ việc; hãy thu hồi tài sản sau.</p>
+            </div>
+          )}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
@@ -184,21 +215,47 @@ export function EmployeeDetailPage() {
         </CardContent>
       </Card>
 
+      {canWrite && (
+        <EmployeeAccountCard
+          employeeId={e.id}
+          email={e.email}
+          canCreate={e.status === 'DANG_LAM'}
+        />
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Thiết bị đang giữ</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            Sẽ hiển thị khi có module tài sản.
+          <CardContent className="text-sm">
+            {held.isLoading && <span className="text-muted-foreground">Đang tải…</span>}
+            {held.isError && <span className="text-muted-foreground">Không tải được.</span>}
+            {held.data?.length === 0 && (
+              <span className="text-muted-foreground">Không giữ thiết bị nào.</span>
+            )}
+            <ul className="space-y-2">
+              {held.data?.map((h) => (
+                <li key={h.assignmentId} className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to={`/assets/${h.asset.id}`}
+                    className="font-mono text-primary hover:underline"
+                  >
+                    {h.asset.code}
+                  </Link>
+                  <span className="break-words">{h.asset.name}</span>
+                  <AssetStatusBadge status={h.asset.status} />
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Ngày phép còn lại</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            Sẽ hiển thị khi có module nghỉ phép.
+          <CardContent>
+            <EmployeeLeaveBalance employeeId={e.id} />
           </CardContent>
         </Card>
       </div>

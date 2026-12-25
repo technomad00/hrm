@@ -89,8 +89,138 @@ model Employee {
   manager         Employee?      @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
   reports         Employee[]     @relation("EmployeeManager")
   headOf          Department[]   @relation("DepartmentHead")
+  heldAssets      Asset[]
+  leaveBalances   LeaveBalance[]
+  leaveRequests   LeaveRequest[] @relation("LeaveOwner")
+  approvedLeaves  LeaveRequest[] @relation("LeaveApprover")
+  assignments     AssetAssignment[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
   @@index([status])
+}
+
+enum AssetStatus {
+  IN_STOCK
+  IN_USE
+  REPAIRING
+  BROKEN
+  DISPOSED
+  LOST
+}
+
+model AssetCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  assets      Asset[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Mã tài sản tự sinh TS-0001 từ sequence "asset_code_seq" (tạo trong migration), sửa được, unique.
+model Asset {
+  id              String        @id @default(uuid())
+  code            String        @unique
+  name            String
+  categoryId      String
+  category        AssetCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand           String?
+  model           String?
+  serial          String?
+  specs           String?
+  purchaseDate    DateTime?     @db.Date
+  supplier        String?
+  purchasePrice   Decimal?      @db.Decimal(15, 0)
+  warrantyUntil   DateTime?     @db.Date
+  status          AssetStatus   @default(IN_STOCK)
+  currentHolderId String?
+  currentHolder   Employee?     @relation(fields: [currentHolderId], references: [id], onDelete: SetNull)
+  assignments     AssetAssignment[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([currentHolderId])
+  @@index([warrantyUntil])
+}
+
+enum HalfDay {
+  NONE
+  MORNING
+  AFTERNOON
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model LeaveType {
+  id             String         @id @default(uuid())
+  name           String         @unique
+  deductsBalance Boolean        @default(true)
+  requests       LeaveRequest[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+// Quỹ phép theo nhân viên/năm; tự tạo (12 ngày) khi truy cập lần đầu trong năm.
+model LeaveBalance {
+  id         String   @id @default(uuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  year       Int
+  totalDays  Float    @default(12)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([employeeId, year])
+}
+
+model LeaveRequest {
+  id           String      @id @default(uuid())
+  employeeId   String
+  employee     Employee    @relation("LeaveOwner", fields: [employeeId], references: [id], onDelete: Cascade)
+  typeId       String
+  type         LeaveType   @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  fromDate     DateTime    @db.Date
+  toDate       DateTime    @db.Date
+  halfDay      HalfDay     @default(NONE)
+  reason       String?
+  status       LeaveStatus @default(PENDING)
+  days         Float
+  approverId   String?
+  approver     Employee?   @relation("LeaveApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  approverNote String?
+  decidedAt    DateTime?
+  cancelledAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([employeeId, status])
+  @@index([fromDate, toDate])
+}
+
+// Lịch sử cấp phát/thu hồi (T9). returnedAt = null nghĩa là đang giữ (tối đa 1 bản ghi mở / tài sản).
+model AssetAssignment {
+  id                String    @id @default(uuid())
+  assetId           String
+  asset             Asset     @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  employeeId        String
+  employee          Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  assignedAt        DateTime  @default(now())
+  conditionOnAssign String?
+  note              String?
+  returnedAt        DateTime?
+  conditionOnReturn String?
+  returnNote        String?
+  statusOnReturn    AssetStatus?
+  createdAt         DateTime  @default(now())
+
+  @@index([assetId, assignedAt])
+  @@index([employeeId])
 }

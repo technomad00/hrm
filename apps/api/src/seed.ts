@@ -217,7 +217,7 @@ const ASSETS: SeedAsset[] = [
     7_800_000,
     -1000,
     null,
-    'IN_USE',
+    'IN_STOCK',
   ],
   [
     'Switch TP-Link 24 cổng',

@@ -71,8 +71,10 @@ export class EmployeesService {
     };
   }
 
-  async list(user: AuthUser, q: ListEmployeesQuery) {
-    const { where: scoped, selfId } = await this.scope(user);
+  private filter(
+    q: ListEmployeesQuery,
+    scoped: Prisma.EmployeeWhereInput,
+  ): Prisma.EmployeeWhereInput {
     const and: Prisma.EmployeeWhereInput[] = [scoped];
     if (q.departmentId) and.push({ departmentId: q.departmentId });
     if (q.status) and.push({ status: q.status });
@@ -82,7 +84,21 @@ export class EmployeesService {
         OR: [{ employeeCode: c }, { fullName: c }, { phone: c }, { email: c }],
       });
     }
-    const where: Prisma.EmployeeWhereInput = { AND: and };
+    return { AND: and };
+  }
+
+  // Toàn bộ kết quả theo bộ lọc, không phân trang (dùng cho export của ADMIN_HR).
+  listAll(q: ListEmployeesQuery) {
+    return this.prisma.employee.findMany({
+      where: this.filter(q, {}),
+      include,
+      orderBy: [{ employeeCode: 'asc' }],
+    });
+  }
+
+  async list(user: AuthUser, q: ListEmployeesQuery) {
+    const { where: scoped, selfId } = await this.scope(user);
+    const where = this.filter(q, scoped);
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.employee.count({ where }),
       this.prisma.employee.findMany({

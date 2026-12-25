@@ -6,6 +6,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { seedEmployeeProfiles, seedOrg } from '../src/seed';
 import { configureApp } from '../src/setup';
+import { resetDb } from './helpers';
 
 describe('Hồ sơ nhân viên (e2e)', () => {
   let app: INestApplication;
@@ -36,6 +37,7 @@ describe('Hồ sơ nhân viên (e2e)', () => {
   }
 
   beforeAll(async () => {
+    await resetDb(prisma);
     await prisma.user.deleteMany();
     await prisma.assetAssignment.deleteMany();
     await prisma.employee.deleteMany();

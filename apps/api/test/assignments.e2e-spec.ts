@@ -5,6 +5,7 @@ import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/setup';
+import { resetDb } from './helpers';
 
 describe('Cấp phát / thu hồi tài sản (e2e)', () => {
   let app: INestApplication;
@@ -23,6 +24,7 @@ describe('Cấp phát / thu hồi tài sản (e2e)', () => {
       .id as string;
 
   beforeAll(async () => {
+    await resetDb(prisma);
     await prisma.assetAssignment.deleteMany();
     await prisma.asset.deleteMany();
     await prisma.assetCategory.deleteMany();

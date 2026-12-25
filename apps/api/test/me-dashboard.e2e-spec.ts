@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { PrismaClient, Role } from '@prisma/client';
 import request from 'supertest';
-import { createApp, login, mkUser } from './helpers';
+import { createApp, login, mkUser, resetDb } from './helpers';
 
 const vnToday = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -23,6 +23,7 @@ describe('Trang của tôi + Dashboard (e2e)', () => {
     .slice(0, 10);
 
   beforeAll(async () => {
+    await resetDb(prisma);
     await prisma.leaveRequest.deleteMany();
     await prisma.leaveBalance.deleteMany();
     await prisma.leaveType.deleteMany();

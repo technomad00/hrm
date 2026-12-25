@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError, api } from '@/lib/api';
 import { StatusBadge as AssetStatusBadge } from '@/components/AssetBadges';
+import type { Account } from '@/lib/accounts';
 import type { HeldAsset } from '@/lib/assets';
 import { formatDate, GENDER_LABEL, TYPE_LABEL, type Employee } from '@/lib/employees';
 import { EmployeeLeaveBalance } from '@/components/LeaveBalanceCard';
@@ -46,6 +47,13 @@ export function EmployeeDetailPage() {
     retry: false,
   });
 
+  const accountQ = useQuery({
+    queryKey: ['account-of', id],
+    queryFn: () => api<Account[]>(`/accounts?employeeId=${id}`),
+    enabled: canWrite,
+    retry: false,
+  });
+
   const terminate = useMutation({
     mutationFn: (d: string) =>
       api<Employee>(`/employees/${id}/terminate`, { method: 'POST', body: { terminationDate: d } }),
@@ -54,6 +62,8 @@ export function EmployeeDetailPage() {
       setError('');
       void qc.invalidateQueries({ queryKey: ['employee', id] });
       void qc.invalidateQueries({ queryKey: ['employees'] });
+      void qc.invalidateQueries({ queryKey: ['account-of', id] });
+      void qc.invalidateQueries({ queryKey: ['accounts'] });
     },
     onError: (e) => setError(e.message),
   });
@@ -149,6 +159,14 @@ export function EmployeeDetailPage() {
               </ul>
               <p>Bạn vẫn có thể xác nhận nghỉ việc; hãy thu hồi tài sản sau.</p>
             </div>
+          )}
+          {accountQ.data && accountQ.data.length > 0 && accountQ.data[0].isActive && (
+            <p
+              role="alert"
+              className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+            >
+              Tài khoản đăng nhập của nhân viên sẽ bị khóa.
+            </p>
           )}
           {error && (
             <p role="alert" className="text-sm text-destructive">

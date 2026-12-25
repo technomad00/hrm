@@ -6,6 +6,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/setup';
 import { seedOrg } from '../src/seed';
+import { resetDb } from './helpers';
 
 describe('Phòng ban / chức danh + RBAC (e2e)', () => {
   let app: INestApplication;
@@ -15,6 +16,7 @@ describe('Phòng ban / chức danh + RBAC (e2e)', () => {
   const auth = (r: Role) => ({ Authorization: `Bearer ${tokens[r]}` });
 
   beforeAll(async () => {
+    await resetDb(prisma);
     await prisma.assetAssignment.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.department.deleteMany();

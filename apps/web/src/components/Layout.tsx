@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 // Khung menu: các task sau sẽ thêm mục (phòng ban, nhân viên, nghỉ phép, tài sản...).
 const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
   { to: '/', label: 'Trang chủ', end: true },
+  { to: '/employees', label: 'Nhân viên' },
   { to: '/org', label: 'Phòng ban & chức danh' },
 ];
 

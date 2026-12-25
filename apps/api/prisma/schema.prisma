@@ -13,14 +13,34 @@ enum Role {
   EMPLOYEE
 }
 
+enum Gender {
+  NAM
+  NU
+  KHAC
+}
+
+enum EmploymentType {
+  CHINH_THUC
+  THU_VIEC
+  CTV
+  THUC_TAP
+}
+
+enum EmployeeStatus {
+  DANG_LAM
+  DA_NGHI
+}
+
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
+  id           String    @id @default(uuid())
+  email        String    @unique
   passwordHash String
-  role         Role     @default(EMPLOYEE)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  role         Role      @default(EMPLOYEE)
+  isActive     Boolean   @default(true)
+  employeeId   String?   @unique
+  employee     Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 model Department {
@@ -43,19 +63,34 @@ model Position {
   updatedAt   DateTime   @updatedAt
 }
 
-// Bảng Employee tối thiểu (T2). T3 sẽ bổ sung đầy đủ trường hồ sơ.
+// Hồ sơ nhân viên (T3). Không xóa cứng: cho nghỉ việc = status DA_NGHI + terminationDate.
 model Employee {
-  id           String       @id @default(uuid())
-  employeeCode String       @unique
-  fullName     String
-  departmentId String?
-  department   Department?  @relation("EmployeeDepartment", fields: [departmentId], references: [id], onDelete: Restrict)
-  positionId   String?
-  position     Position?    @relation(fields: [positionId], references: [id], onDelete: Restrict)
-  managerId    String?
-  manager      Employee?    @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
-  reports      Employee[]   @relation("EmployeeManager")
-  headOf       Department[] @relation("DepartmentHead")
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id              String         @id @default(uuid())
+  employeeCode    String         @unique
+  fullName        String
+  dateOfBirth     DateTime?      @db.Date
+  gender          Gender?
+  nationalId      String? // CCCD: chỉ ADMIN_HR và chính nhân viên xem được
+  phone           String?
+  email           String?
+  address         String?
+  employmentType  EmploymentType @default(CHINH_THUC)
+  status          EmployeeStatus @default(DANG_LAM)
+  startDate       DateTime?      @db.Date
+  terminationDate DateTime?      @db.Date
+  bankAccount     String? // chỉ ADMIN_HR và chính nhân viên xem được
+  note            String?
+  user            User?
+  departmentId    String?
+  department      Department?    @relation("EmployeeDepartment", fields: [departmentId], references: [id], onDelete: Restrict)
+  positionId      String?
+  position        Position?      @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  managerId       String?
+  manager         Employee?      @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports         Employee[]     @relation("EmployeeManager")
+  headOf          Department[]   @relation("DepartmentHead")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([status])
 }

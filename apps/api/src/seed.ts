@@ -80,11 +80,172 @@ export async function seedOrg(prisma: PrismaClient) {
   }
 }
 
+type Seed = {
+  code: string;
+  name: string;
+  dept: string;
+  pos: string;
+  manager?: string;
+  gender: 'NAM' | 'NU';
+  dob: string;
+  start: string;
+  type?: 'CHINH_THUC' | 'THU_VIEC' | 'CTV' | 'THUC_TAP';
+};
+const PROFILE_EMPLOYEES: Seed[] = [
+  {
+    code: 'NV001',
+    name: 'Nguyễn Văn An',
+    dept: 'Ban giám đốc',
+    pos: 'Giám đốc',
+    gender: 'NAM',
+    dob: '1980-03-12',
+    start: '2018-01-02',
+  },
+  {
+    code: 'NV002',
+    name: 'Trần Thị Bình',
+    dept: 'Nhân sự',
+    pos: 'Trưởng phòng',
+    manager: 'NV001',
+    gender: 'NU',
+    dob: '1987-07-21',
+    start: '2019-04-15',
+  },
+  {
+    code: 'NV003',
+    name: 'Lê Hoàng Cường',
+    dept: 'Kỹ thuật',
+    pos: 'Trưởng phòng',
+    manager: 'NV001',
+    gender: 'NAM',
+    dob: '1985-11-02',
+    start: '2019-06-01',
+  },
+  {
+    code: 'NV004',
+    name: 'Phạm Minh Dũng',
+    dept: 'Kỹ thuật',
+    pos: 'Nhân viên',
+    manager: 'NV003',
+    gender: 'NAM',
+    dob: '1992-05-30',
+    start: '2021-02-01',
+  },
+  {
+    code: 'NV005',
+    name: 'Hoàng Thu Hà',
+    dept: 'Kỹ thuật',
+    pos: 'Nhân viên',
+    manager: 'NV003',
+    gender: 'NU',
+    dob: '1994-09-09',
+    start: '2022-03-14',
+  },
+  {
+    code: 'NV006',
+    name: 'Đỗ Quang Huy',
+    dept: 'Kỹ thuật',
+    pos: 'Thực tập sinh',
+    manager: 'NV004',
+    gender: 'NAM',
+    dob: '2002-01-18',
+    start: '2026-09-01',
+    type: 'THUC_TAP',
+  },
+  {
+    code: 'NV007',
+    name: 'Vũ Ngọc Lan',
+    dept: 'Nhân sự',
+    pos: 'Nhân viên',
+    manager: 'NV002',
+    gender: 'NU',
+    dob: '1995-12-25',
+    start: '2023-05-08',
+    type: 'THU_VIEC',
+  },
+  {
+    code: 'NV008',
+    name: 'Bùi Anh Khoa',
+    dept: 'Kinh doanh',
+    pos: 'Trưởng phòng',
+    manager: 'NV001',
+    gender: 'NAM',
+    dob: '1988-04-04',
+    start: '2020-08-17',
+  },
+  {
+    code: 'NV009',
+    name: 'Ngô Thanh Mai',
+    dept: 'Kinh doanh',
+    pos: 'Nhân viên',
+    manager: 'NV008',
+    gender: 'NU',
+    dob: '1996-06-16',
+    start: '2022-10-10',
+  },
+  {
+    code: 'NV010',
+    name: 'Đặng Văn Nam',
+    dept: 'Kinh doanh',
+    pos: 'Nhân viên',
+    manager: 'NV008',
+    gender: 'NAM',
+    dob: '1990-08-08',
+    start: '2024-01-15',
+    type: 'CTV',
+  },
+];
+
+// Hồ sơ đầy đủ (~10 nhân viên, có quan hệ quản lý). Chỉ chạy khi mới có dữ liệu T2 (<= 4 nhân viên,
+// chưa có NV005) để không hồi sinh dữ liệu admin đã xóa/sửa.
+export async function seedEmployeeProfiles(prisma: PrismaClient) {
+  const count = await prisma.employee.count();
+  if (count > 4 || (await prisma.employee.findUnique({ where: { employeeCode: 'NV005' } }))) return;
+  const ids = new Map<string, string>();
+  for (const e of PROFILE_EMPLOYEES) {
+    const [dept, pos] = await Promise.all([
+      prisma.department.findUnique({ where: { name: e.dept } }),
+      prisma.position.findUnique({ where: { name: e.pos } }),
+    ]);
+    const data = {
+      fullName: e.name,
+      gender: e.gender,
+      dateOfBirth: new Date(`${e.dob}T00:00:00.000Z`),
+      startDate: new Date(`${e.start}T00:00:00.000Z`),
+      employmentType: e.type ?? 'CHINH_THUC',
+      phone: `09${e.code.slice(2).padStart(8, '0')}`,
+      email: `${e.code.toLowerCase()}@congty.vn`,
+      departmentId: dept?.id,
+      positionId: pos?.id,
+    } as const;
+    const row = await prisma.employee.upsert({
+      where: { employeeCode: e.code },
+      update: data,
+      create: { employeeCode: e.code, ...data },
+    });
+    ids.set(e.code, row.id);
+  }
+  for (const e of PROFILE_EMPLOYEES) {
+    if (e.manager) {
+      await prisma.employee.updateMany({
+        where: { employeeCode: e.code, managerId: null },
+        data: { managerId: ids.get(e.manager) },
+      });
+    }
+  }
+  // Trưởng phòng Kinh doanh (chỉ khi chưa có).
+  await prisma.department.updateMany({
+    where: { name: 'Kinh doanh', headId: null },
+    data: { headId: ids.get('NV008') },
+  });
+}
+
 async function main() {
   const prisma = new PrismaClient();
   try {
     const u = await seedAdmin(prisma);
     await seedOrg(prisma);
+    await seedEmployeeProfiles(prisma);
     console.log(`Seed OK: ${u.email}`);
   } finally {
     await prisma.$disconnect();

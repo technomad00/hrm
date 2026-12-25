@@ -40,6 +40,7 @@ export class DashboardService {
         }),
         this.prisma.asset.count({
           where: {
+            status: { notIn: EXCLUDED_FROM_VALUE },
             warrantyUntil: {
               gte: today,
               lte: new Date(today.getTime() + EXPIRING_DAYS * DAY_MS),

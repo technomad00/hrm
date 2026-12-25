@@ -1,7 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import { PrismaClient, Role } from '@prisma/client';
 import request from 'supertest';
-import { createApp, login, mkUser, resetDb } from './helpers';
+import { createApp, login, mkUser } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 const vnToday = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -24,16 +25,6 @@ describe('Trang của tôi + Dashboard (e2e)', () => {
 
   beforeAll(async () => {
     await resetDb(prisma);
-    await prisma.leaveRequest.deleteMany();
-    await prisma.leaveBalance.deleteMany();
-    await prisma.leaveType.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.assetAssignment.deleteMany();
-    await prisma.asset.deleteMany();
-    await prisma.assetCategory.deleteMany();
-    await prisma.employee.deleteMany();
-    await prisma.department.deleteMany();
-    await prisma.position.deleteMany();
     app = await createApp();
 
     const depA = await prisma.department.create({ data: { name: 'Kỹ thuật' } });
@@ -123,7 +114,8 @@ describe('Trang của tôi + Dashboard (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 

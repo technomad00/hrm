@@ -6,7 +6,7 @@ import * as ExcelJS from 'exceljs';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/setup';
-import { resetDb } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 const HEAD = [
   'Mã NV',
@@ -67,10 +67,6 @@ describe('Nhập/Xuất Excel nhân viên (e2e)', () => {
 
   beforeAll(async () => {
     await resetDb(prisma);
-    await prisma.user.deleteMany();
-    await prisma.employee.deleteMany();
-    await prisma.department.deleteMany();
-    await prisma.position.deleteMany();
     await prisma.department.create({ data: { name: 'Phòng Kinh doanh' } });
     await prisma.position.create({ data: { name: 'Nhân viên' } });
     await prisma.employee.create({ data: { employeeCode: 'OLD1', fullName: 'Người cũ' } });
@@ -96,7 +92,8 @@ describe('Nhập/Xuất Excel nhân viên (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 

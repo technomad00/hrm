@@ -1,7 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import { PrismaClient, Role } from '@prisma/client';
 import request from 'supertest';
-import { createApp, login, mkUser, PW, resetDb } from './helpers';
+import { createApp, login, mkUser, PW } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 describe('Tài khoản & đổi mật khẩu (e2e)', () => {
   let app: INestApplication;
@@ -13,8 +14,6 @@ describe('Tài khoản & đổi mật khẩu (e2e)', () => {
 
   beforeAll(async () => {
     await resetDb(prisma);
-    await prisma.user.deleteMany();
-    await prisma.employee.deleteMany();
     const mk = async (code: string, email: string | null, extra = {}) =>
       (ids[code] = (
         await prisma.employee.create({
@@ -43,7 +42,8 @@ describe('Tài khoản & đổi mật khẩu (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 

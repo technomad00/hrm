@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { PrismaClient, Role } from '@prisma/client';
 import request from 'supertest';
 import { createApp, login, mkUser } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 // Ma trận quyền 3 vai trò cho các API đã có. Guard chạy trước validation/xử lý nên với route bị
 // chặn chỉ cần kiểm 403 (kể cả body rỗng). Route cho phép chỉ kiểm "không phải 401/403".
@@ -38,8 +39,7 @@ describe('Ma trận phân quyền (e2e)', () => {
   const tok: Record<string, string> = {};
 
   beforeAll(async () => {
-    await prisma.user.deleteMany();
-    await prisma.employee.deleteMany();
+    await resetDb(prisma);
     await mkUser(prisma, 'admin@rbac.test', Role.ADMIN_HR);
     await mkUser(prisma, 'manager@rbac.test', Role.MANAGER);
     await mkUser(prisma, 'employee@rbac.test', Role.EMPLOYEE);
@@ -50,6 +50,7 @@ describe('Ma trận phân quyền (e2e)', () => {
   });
   afterAll(async () => {
     await app.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 

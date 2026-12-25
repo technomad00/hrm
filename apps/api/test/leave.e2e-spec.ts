@@ -3,6 +3,7 @@ import { PrismaClient, Role } from '@prisma/client';
 import request from 'supertest';
 import { seedEmployeeProfiles, seedLeave, seedOrg } from '../src/seed';
 import { createApp, login, mkUser } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 describe('Nghỉ phép 1 (e2e)', () => {
   let app: INestApplication;
@@ -25,14 +26,7 @@ describe('Nghỉ phép 1 (e2e)', () => {
     http().post('/api/leave-requests').set(auth(k)).send(body(o));
 
   beforeAll(async () => {
-    await prisma.leaveRequest.deleteMany();
-    await prisma.leaveBalance.deleteMany();
-    await prisma.leaveType.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.asset.deleteMany();
-    await prisma.employee.deleteMany();
-    await prisma.department.deleteMany();
-    await prisma.position.deleteMany();
+    await resetDb(prisma);
     app = await createApp();
     const mk = (code: string) =>
       prisma.employee.create({ data: { employeeCode: code, fullName: `NV ${code}` } });
@@ -58,6 +52,7 @@ describe('Nghỉ phép 1 (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 

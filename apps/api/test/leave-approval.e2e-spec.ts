@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { PrismaClient, Role } from '@prisma/client';
 import request from 'supertest';
 import { createApp, login, mkUser } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 const vnToday = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -35,14 +36,7 @@ describe('Nghỉ phép 2 – duyệt đơn (e2e)', () => {
       .body;
 
   beforeAll(async () => {
-    await prisma.leaveRequest.deleteMany();
-    await prisma.leaveBalance.deleteMany();
-    await prisma.leaveType.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.asset.deleteMany();
-    await prisma.employee.deleteMany();
-    await prisma.department.deleteMany();
-    await prisma.position.deleteMany();
+    await resetDb(prisma);
     app = await createApp();
     const mk = (code: string, extra: Record<string, unknown> = {}) =>
       prisma.employee.create({ data: { employeeCode: code, fullName: `NV ${code}`, ...extra } });
@@ -72,6 +66,7 @@ describe('Nghỉ phép 2 – duyệt đơn (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 

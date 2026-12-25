@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { PrismaClient, Role } from '@prisma/client';
 import request from 'supertest';
 import { createApp, login, mkUser } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 describe('Tự khóa tài khoản khi cho nghỉ việc (e2e)', () => {
   let app: INestApplication;
@@ -22,9 +23,7 @@ describe('Tự khóa tài khoản khi cho nghỉ việc (e2e)', () => {
       .send({ terminationDate: '2026-12-20' });
 
   beforeAll(async () => {
-    await prisma.user.deleteMany();
-    await prisma.assetAssignment.deleteMany();
-    await prisma.employee.deleteMany();
+    await resetDb(prisma);
     await mk('ADM');
     await mk('ADM2');
     await mk('EMP');
@@ -37,6 +36,7 @@ describe('Tự khóa tài khoản khi cho nghỉ việc (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 

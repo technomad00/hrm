@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { seedAdmin, seedAssets, seedEmployeeProfiles, seedLeave, seedOrg } from '../src/seed';
 import { createApp } from './helpers';
+import { resetDb } from './utils/reset-db';
 
 // Số liệu dashboard phải khớp dữ liệu seed thật. Nếu seed đổi, cập nhật các con số dưới đây.
 describe('Dashboard khớp dữ liệu seed (e2e)', () => {
@@ -17,17 +18,7 @@ describe('Dashboard khớp dữ liệu seed (e2e)', () => {
   beforeAll(async () => {
     process.env.SEED_ADMIN_EMAIL = 'seed-admin@dash.test';
     process.env.SEED_ADMIN_PASSWORD = 'Seed@12345';
-    await prisma.assetAssignment.deleteMany();
-    await prisma.leaveRequest.deleteMany();
-    await prisma.leaveBalance.deleteMany();
-    await prisma.leaveType.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.asset.deleteMany();
-    await prisma.assetCategory.deleteMany();
-    await prisma.employee.deleteMany();
-    await prisma.department.deleteMany();
-    await prisma.position.deleteMany();
-    await prisma.$executeRaw`SELECT setval('asset_code_seq', 1, false)`;
+    await resetDb(prisma);
     const now = new Date();
     await seedAdmin(prisma);
     await seedOrg(prisma);
@@ -48,6 +39,7 @@ describe('Dashboard khớp dữ liệu seed (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    await resetDb(prisma);
     await prisma.$disconnect();
   });
 
